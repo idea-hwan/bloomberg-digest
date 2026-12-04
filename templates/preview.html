@@ -326,6 +326,7 @@
       color: var(--muted);
       font-size: 12px;
     }
+    footer a { color: inherit; }
     @media (max-width: 720px) {
       header, main, footer {
         padding-left: max(16px, env(safe-area-inset-left));
@@ -414,7 +415,10 @@
       </div>
     </div>
   </main>
-  <footer>시세와 그날 목록을 보여 줍니다.</footer>
+  <footer>
+    <p>시세와 그날 목록을 보여 줍니다.</p>
+    <p><a href="privacy.html">개인정보처리방침</a></p>
+  </footer>
   <script>
     const DATA = /*__DATA__*/ null;
 
