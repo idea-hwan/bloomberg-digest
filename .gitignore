@@ -11,5 +11,6 @@ data/raw/*
 !data/raw/.gitkeep
 data/extracted/*
 !data/extracted/.gitkeep
+data/ko/*
 preview/
 automation/logs/

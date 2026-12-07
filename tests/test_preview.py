@@ -1,6 +1,43 @@
+import json
 from datetime import date, timedelta
 
-from app.preview import commentary_summary, daily_view, first_sentence, issues_for, market_label, narrative_for, recent_dates, review_friday, summarize, themes_for, week_windows
+from app.preview import column_view, commentary_summary, daily_view, first_sentence, issues_for, market_label, narrative_for, recent_dates, review_friday, summarize, themes_for, week_windows
+
+def test_column_view_keeps_titled_sections(tmp_path):
+    assert column_view({"title": "Alpha Never Sleeps", "sections": []}, root=tmp_path) is None
+    view = column_view(
+        {
+            "title": "You Don’t Have to Vote Your Stock",
+            "sections": [{"heading": "Proxy non-voting", "body": "One.\n\nTwo."}],
+        },
+        root=tmp_path,
+    )
+    assert view["title"] == "You Don’t Have to Vote Your Stock"
+    assert view["sections"] == [{"heading": "Proxy non-voting", "paragraphs": ["One.", "Two."]}]
+    folder = tmp_path / "data" / "ko" / "money_stuff"
+    folder.mkdir(parents=True)
+    (folder / "2026-12-04.json").write_text(
+        json.dumps(
+            {
+                "sections": [
+                    {"heading": "Proxy non-voting", "paragraphs": ["하나.", "둘."]},
+                ]
+            },
+            ensure_ascii=False,
+        ),
+        encoding="utf-8",
+    )
+    translated = column_view(
+        {
+            "date": "2026-12-04",
+            "title": "You Don’t Have to Vote Your Stock",
+            "sections": [{"heading": "Proxy non-voting", "body": "One.\n\nTwo."}],
+        },
+        root=tmp_path,
+    )
+    assert translated["title"] == "You Don’t Have to Vote Your Stock"
+    assert translated["sections"][0]["paragraphs"] == ["하나.", "둘."]
+
 
 def test_commentary_summary_stops_near_ten_lines():
     paragraphs = ["A" * 400, "B" * 400, "C" * 400]

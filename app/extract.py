@@ -23,6 +23,7 @@ ITEM_RE = re.compile(
     re.S,
 )
 MARKETS_SUBJECT_RE = re.compile(r"^Markets Daily:\s*(.+)$", re.I)
+MONEY_SUBJECT_RE = re.compile(r"^Money Stuff:\s*(.+)$", re.I)
 PLUS_RE = re.compile(r"\s+[-–—]\s+Plus,?\s+", re.I)
 SKIP_PARAGRAPHS = {"markets daily", "bloomberg"}
 
@@ -404,6 +405,29 @@ def parse_markets_daily(raw: dict) -> dict:
     return parsed
 
 
+def money_title(subject: str) -> str:
+    match = MONEY_SUBJECT_RE.match(subject.strip())
+    return match.group(1).strip() if match else subject.strip()
+
+
+def parse_money_stuff(raw: dict) -> dict:
+    from bs4 import BeautifulSoup
+
+    soup = BeautifulSoup(raw.get("html") or "", "html.parser")
+    sections = _story_sections(soup)
+    parsed = _base(raw)
+    parsed.update(
+        {
+            "parser": "money_stuff",
+            "title": money_title(raw.get("subject") or ""),
+            "sections": sections,
+            "text": _compose(f"{section['heading']}\n\n{section['body']}" for section in sections) or raw.get("text") or "",
+            "body_parsed": bool(sections),
+        }
+    )
+    return parsed
+
+
 def parse_generic(raw: dict) -> dict:
     parsed = _base(raw)
     text = raw.get("text") or ""
@@ -420,6 +444,7 @@ def parse_generic(raw: dict) -> dict:
 PARSERS = {
     "morning5": parse_morning5,
     "markets_daily": parse_markets_daily,
+    "money_stuff": parse_money_stuff,
 }
 
 

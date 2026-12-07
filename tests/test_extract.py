@@ -186,7 +186,32 @@ def test_markets_html_keeps_sections_and_drops_promos():
 
 
 def test_unknown_series_uses_generic_parser():
-    parsed = parse_raw(_raw(series="money_stuff", subject="Money Stuff: something", text="본문입니다. " * 30))
+    parsed = parse_raw(_raw(series="odd_lots", subject="Odd Lots: something", text="본문입니다. " * 30))
     assert parsed["parser"] == "generic"
     assert parsed["body_parsed"] is True
-    assert parsed["raw_path"] == "data/raw/money_stuff/2026-10-15/abc123.json"
+    assert parsed["raw_path"] == "data/raw/odd_lots/2026-10-15/abc123.json"
+
+
+def test_money_stuff_keeps_sections_and_title():
+    parsed = parse_raw(
+        _raw(
+            series="money_stuff",
+            subject="Money Stuff: You Don’t Have to Vote Your Stock",
+            html="""
+            <html><body>
+            <h3>Proxy non-voting</h3>
+            <p>Shareholders skip the votes that do not matter.</p>
+            <p>Managers still want a record.</p>
+            <h3>Things happen</h3>
+            <p>A roundup of other notes.</p>
+            <p>Follow us on the social networks.</p>
+            </body></html>
+            """,
+        )
+    )
+    assert parsed["parser"] == "money_stuff"
+    assert parsed["title"] == "You Don’t Have to Vote Your Stock"
+    assert [section["heading"] for section in parsed["sections"]] == ["Proxy non-voting", "Things happen"]
+    assert parsed["sections"][0]["body"] == "Shareholders skip the votes that do not matter.\n\nManagers still want a record."
+    assert parsed["sections"][1]["body"] == "A roundup of other notes."
+    assert parsed["body_parsed"] is True

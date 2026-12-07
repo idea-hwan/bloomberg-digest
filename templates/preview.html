@@ -52,6 +52,7 @@
     }
     nav {
       display: flex;
+      flex-wrap: wrap;
       gap: 6px;
     }
     nav button, .cal button, .theme-head, .expand, .fold {
@@ -254,6 +255,24 @@
     }
     #commentary .summary p { margin: 0 0 12px; }
     #commentary .fold[aria-expanded="true"] + .summary { display: block; }
+    #column li { display: block; padding: 0; }
+    #column .fold {
+      display: block;
+      width: 100%;
+      padding: 11px 0;
+      text-align: left;
+      font-size: 17px;
+      letter-spacing: -0.02em;
+    }
+    #column .summary {
+      display: none;
+      margin: 0 0 14px;
+      font-size: 17px;
+      line-height: 1.6;
+    }
+    #column .summary p { margin: 0 0 22px; }
+    #column .summary br { display: block; margin-top: 10px; }
+    #column .fold[aria-expanded="true"] + .summary { display: block; }
     .stories li.note { display: block; }
     ol li, .stories li {
       display: grid;
@@ -354,7 +373,7 @@
       .market .value span { display: block; margin-top: 2px; font-size: 13px; }
       .market strong { font-size: 17px; }
       ol li, .stories li { font-size: 16px; padding: 13px 0; }
-      #morning .fold, #morning .summary, #commentary .fold, #commentary .summary, .narrative { font-size: 16px; }
+      #morning .fold, #morning .summary, #commentary .fold, #commentary .summary, #column .fold, #column .summary, .narrative { font-size: 16px; }
       .expand { min-height: 44px; }
       .board {
         grid-template-columns: repeat(5, 120px);
@@ -374,11 +393,12 @@
   <header>
     <div>
       <p class="mark">Bloomberg digest</p>
-      <h1>Day</h1>
+      <h1>Daily</h1>
     </div>
     <nav>
-      <button type="button" id="tab-day" aria-selected="true">Day</button>
+      <button type="button" id="tab-day" aria-selected="true">Daily</button>
       <button type="button" id="tab-themes" aria-selected="false">Weekly</button>
+      <button type="button" id="tab-column" aria-selected="false">Money Stuff</button>
     </nav>
   </header>
   <main>
@@ -414,6 +434,15 @@
         <div id="theme-list" class="theme-col"></div>
       </div>
     </div>
+    <div id="view-column" hidden>
+      <div class="dayhead">
+        <div class="cal" id="column-dates"></div>
+        <article class="leadbox">
+          <h2 class="hook" id="column-title"></h2>
+        </article>
+      </div>
+      <ul class="stories" id="column"></ul>
+    </div>
   </main>
   <footer>
     <p>시세와 그날 목록을 보여 줍니다.</p>
@@ -435,10 +464,16 @@
     const dailySection = document.querySelector("#daily-section");
     const dailyEl = document.querySelector("#daily");
     const themeList = document.querySelector("#theme-list");
+    const columnDatesEl = document.querySelector("#column-dates");
+    const columnTitleEl = document.querySelector("#column-title");
+    const columnEl = document.querySelector("#column");
     const viewDay = document.querySelector("#view-day");
     const viewThemes = document.querySelector("#view-themes");
+    const viewColumn = document.querySelector("#view-column");
+    const titleEl = document.querySelector("h1");
     let selected = DATA.dates.find((day) => DATA.days[day].morning) || DATA.dates[0];
     let weekEnd = DATA.week && DATA.weeks[DATA.week] ? DATA.week : DATA.dates[0];
+    let columnSelected = "";
 
     function tone(change) {
       const value = String(change || "").trim();
@@ -452,9 +487,14 @@
       return `${Number(month)}/${Number(date)}`;
     }
 
-    function renderCalendar(el, selectedDate, rangeStart, rangeEnd) {
+    function columnDates() {
+      return DATA.dates.filter((day) => DATA.days[day] && DATA.days[day].column);
+    }
+
+    function renderCalendar(el, selectedDate, rangeStart, rangeEnd, dates) {
+      const source = dates || DATA.dates;
       const byMonth = new Map();
-      for (const day of DATA.dates) {
+      for (const day of source) {
         const key = day.slice(0, 7);
         if (!byMonth.has(key)) byMonth.set(key, []);
         byMonth.get(key).push(day);
@@ -552,6 +592,48 @@
       return String(value || "").replace(/[&<>]/g, (ch) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;" }[ch]));
     }
 
+    function columnParagraph(part) {
+      const lines = String(part)
+        .replace(/[ \t]*\n+[ \t]*/g, "\n")
+        .replace(/ (?=\(\d+\))/g, "\n")
+        .split("\n")
+        .map((line) => line.trim())
+        .filter(Boolean);
+      return `<p>${lines.map((line) => esc(line)).join("<br>")}</p>`;
+    }
+
+    function renderColumn() {
+      const dates = columnDates();
+      if (!dates.length) {
+        columnDatesEl.innerHTML = "";
+        columnTitleEl.textContent = "이 기간의 Money Stuff가 없습니다.";
+        columnEl.innerHTML = "";
+        return;
+      }
+      if (!dates.includes(columnSelected)) columnSelected = dates[0];
+      renderCalendar(columnDatesEl, columnSelected, "", "", dates);
+      const column = DATA.days[columnSelected].column;
+      columnTitleEl.textContent = column.title || "Money Stuff";
+      columnEl.innerHTML = (column.sections || []).map((section, index) => `
+        <li>
+          <button type="button" class="fold" aria-expanded="${index === 0 ? "true" : "false"}"><span>${esc(section.heading)}</span></button>
+          <div class="summary">${(section.paragraphs || []).map((part) => columnParagraph(part)).join("")}</div>
+        </li>
+      `).join("");
+    }
+
+    function show(name) {
+      viewDay.hidden = name !== "day";
+      viewThemes.hidden = name !== "themes";
+      viewColumn.hidden = name !== "column";
+      document.querySelector("#tab-day").setAttribute("aria-selected", name === "day" ? "true" : "false");
+      document.querySelector("#tab-themes").setAttribute("aria-selected", name === "themes" ? "true" : "false");
+      document.querySelector("#tab-column").setAttribute("aria-selected", name === "column" ? "true" : "false");
+      titleEl.textContent = name === "themes" ? "Weekly" : name === "column" ? "Money Stuff" : "Daily";
+      if (name === "themes") renderThemes();
+      if (name === "column") renderColumn();
+    }
+
     function renderThemes() {
       const week = DATA.weeks[weekEnd];
       const issues = week.issues || [];
@@ -584,6 +666,7 @@
     }
     morningEl.addEventListener("click", toggleFold);
     commentaryEl.addEventListener("click", toggleFold);
+    columnEl.addEventListener("click", toggleFold);
 
     datesEl.addEventListener("click", (event) => {
       const button = event.target.closest("button[data-date]");
@@ -601,20 +684,14 @@
       renderThemes();
     });
 
-    document.querySelector("#tab-day").addEventListener("click", () => {
-      viewDay.hidden = false;
-      viewThemes.hidden = true;
-      document.querySelector("#tab-day").setAttribute("aria-selected", "true");
-      document.querySelector("#tab-themes").setAttribute("aria-selected", "false");
-      document.querySelector("h1").textContent = "Day";
-    });
-    document.querySelector("#tab-themes").addEventListener("click", () => {
-      viewDay.hidden = true;
-      viewThemes.hidden = false;
-      document.querySelector("#tab-day").setAttribute("aria-selected", "false");
-      document.querySelector("#tab-themes").setAttribute("aria-selected", "true");
-      document.querySelector("h1").textContent = "Weekly";
-      renderThemes();
+    document.querySelector("#tab-day").addEventListener("click", () => show("day"));
+    document.querySelector("#tab-themes").addEventListener("click", () => show("themes"));
+    document.querySelector("#tab-column").addEventListener("click", () => show("column"));
+    columnDatesEl.addEventListener("click", (event) => {
+      const button = event.target.closest("button[data-date]");
+      if (!button) return;
+      columnSelected = button.dataset.date;
+      renderColumn();
     });
     themeList.addEventListener("click", (event) => {
       const expand = event.target.closest(".expand");
@@ -639,7 +716,8 @@
     renderDates();
     renderDay();
     renderThemes();
-    if (location.hash === "#weekly") document.querySelector("#tab-themes").click();
+    if (location.hash === "#weekly") show("themes");
+    if (location.hash === "#money-stuff") show("column");
   </script>
 </body>
 </html>

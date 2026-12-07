@@ -16,6 +16,7 @@ class Series:
     name: str
     subject_contains: str
     label: str
+    subject_excludes: str = ""
 
 
 def load_series(path: Path) -> list[Series]:
@@ -39,6 +40,7 @@ def load_series(path: Path) -> list[Series]:
         series_id = str(item.get("id") or "").strip()
         name = str(item.get("name") or series_id).strip()
         subject = str(item.get("subject_contains") or "").strip()
+        exclude = str(item.get("subject_excludes") or "").strip()
         label = str(item.get("label") or default_label).strip()
         if not ID_RE.match(series_id):
             raise ConfigError(f"시리즈 id가 올바르지 않습니다: {series_id}")
@@ -46,22 +48,32 @@ def load_series(path: Path) -> list[Series]:
             raise ConfigError(f"시리즈 id가 중복입니다: {series_id}")
         if not subject or '"' in subject:
             raise ConfigError(f"{series_id}의 subject_contains가 올바르지 않습니다.")
+        if '"' in exclude or "\n" in exclude:
+            raise ConfigError(f"{series_id}의 subject_excludes가 올바르지 않습니다.")
         if not label or '"' in label or "\n" in label:
             raise ConfigError(f"{series_id}의 라벨이 올바르지 않습니다.")
         seen.add(series_id)
-        series.append(Series(series_id, name, subject, label))
+        series.append(Series(series_id, name, subject, label, exclude))
     return series
 
 
 def gmail_query(series: Series, days: int) -> str:
     if days < 1 or days > 365:
         raise ConfigError("days는 1에서 365 사이여야 합니다.")
-    return (
+    query = (
         f'label:"{series.label}" '
         f'subject:"{series.subject_contains}" '
         f"newer_than:{days}d"
     )
+    if series.subject_excludes:
+        query += f' -subject:"{series.subject_excludes}"'
+    return query
 
 
 def subject_matches(series: Series, subject: str) -> bool:
-    return series.subject_contains.casefold() in subject.casefold()
+    folded = subject.casefold()
+    if series.subject_contains.casefold() not in folded:
+        return False
+    if series.subject_excludes and series.subject_excludes.casefold() in folded:
+        return False
+    return True

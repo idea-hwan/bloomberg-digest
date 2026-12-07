@@ -37,6 +37,30 @@ def test_load_series_and_query(tmp_path: Path):
     assert not subject_matches(series, "Markets Daily: Calm no more")
 
 
+def test_subject_excludes_drops_podcast(tmp_path: Path):
+    path = tmp_path / "series.json"
+    _write_config(
+        path,
+        {
+            "label": "bloomberg",
+            "series": [
+                {
+                    "id": "money_stuff",
+                    "name": "Money Stuff",
+                    "subject_contains": "Money Stuff",
+                    "subject_excludes": "The Podcast",
+                }
+            ],
+        },
+    )
+    series = load_series(path)[0]
+    assert gmail_query(series, 7) == (
+        'label:"bloomberg" subject:"Money Stuff" newer_than:7d -subject:"The Podcast"'
+    )
+    assert subject_matches(series, "Money Stuff: Alpha Never Sleeps")
+    assert not subject_matches(series, "Money Stuff: The Podcast: Fakeovers")
+
+
 def test_duplicate_series_id(tmp_path: Path):
     path = tmp_path / "series.json"
     _write_config(

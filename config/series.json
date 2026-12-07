@@ -10,6 +10,12 @@
       "id": "markets_daily",
       "name": "Markets Daily",
       "subject_contains": "Markets Daily"
+    },
+    {
+      "id": "money_stuff",
+      "name": "Money Stuff",
+      "subject_contains": "Money Stuff",
+      "subject_excludes": "The Podcast"
     }
   ]
 }

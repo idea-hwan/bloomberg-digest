@@ -33,7 +33,7 @@ def main(argv: list[str] | None = None) -> int:
     sub = parser.add_subparsers(dest="cmd", required=True)
 
     sub.add_parser("auth", help="Gmail 읽기 권한으로 로그인합니다.")
-    sub.add_parser("renew", help="지금 다시 로그인해서 7일을 이 시점부터 시작합니다.")
+    sub.add_parser("renew", help="다시 로그인해서 오래 가는 새로고침 토큰을 받습니다.")
 
     ingest_parser = sub.add_parser("ingest", help="최근 메일을 받아 원문과 추출본을 저장합니다.")
     ingest_parser.add_argument("--days", type=int, default=3, help="최근 N일. 기본 3.")
@@ -51,10 +51,10 @@ def main(argv: list[str] | None = None) -> int:
 
             force = args.cmd == "renew"
             if force:
-                print("브라우저에서 로그인하면 지금부터 7일이 다시 시작됩니다.")
+                print("브라우저에서 로그인하세요. 확인되지 않은 앱이라고 나오면 고급을 눌러 계속하세요.")
             authenticate(force=force)
             if force:
-                print("로그인했습니다. 지금부터 7일간 받을 수 있습니다.")
+                print("로그인했습니다. 이 토큰은 오래 유지됩니다.")
             else:
                 print("Gmail 읽기 권한이 준비되었습니다. token.json에 저장했습니다.")
             return 0
