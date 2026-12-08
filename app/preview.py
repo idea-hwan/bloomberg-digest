@@ -141,14 +141,37 @@ def _load_days() -> dict[str, dict]:
     return days
 
 
+def load_section_notes(root: Path, day: str) -> dict[str, str]:
+    if not day:
+        return {}
+    path = root / "data" / "notes" / "money_stuff" / f"{day}.json"
+    if not path.is_file():
+        return {}
+    try:
+        data = json.loads(path.read_text(encoding="utf-8"))
+    except (OSError, json.JSONDecodeError):
+        return {}
+    found: dict[str, str] = {}
+    for section in data.get("sections") or []:
+        heading = str(section.get("heading") or "")
+        summary = str(section.get("summary") or "").strip()
+        if heading and summary:
+            found[heading] = summary
+    return found
+
+
 def column_view(row: dict, root: Path | None = None) -> dict | None:
+    notes = load_section_notes(root or ROOT, str(row.get("date") or ""))
     sections = []
     for section in row.get("sections") or []:
         heading = section.get("heading") or ""
         paragraphs = [part.strip() for part in (section.get("body") or "").split("\n\n") if part.strip()]
         if not heading or not paragraphs:
             continue
-        sections.append({"heading": heading, "paragraphs": paragraphs})
+        item = {"heading": heading, "paragraphs": paragraphs}
+        if notes.get(heading):
+            item["summary"] = notes[heading]
+        sections.append(item)
     if not sections:
         return None
     return {"title": row.get("title") or row.get("subject") or "", "sections": sections}

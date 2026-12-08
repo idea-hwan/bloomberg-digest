@@ -25,6 +25,23 @@ def test_column_view_keeps_titled_sections(tmp_path):
         root=tmp_path,
     )
     assert original["sections"][0]["paragraphs"] == ["One.", "Two."]
+    assert "summary" not in original["sections"][0]
+    noted = tmp_path / "data" / "notes" / "money_stuff"
+    noted.mkdir(parents=True)
+    (noted / "2026-12-08.json").write_text(
+        '{"sections":[{"heading":"23/5","summary":"하루 23시간 거래다."}]}',
+        encoding="utf-8",
+    )
+    with_note = column_view(
+        {
+            "date": "2026-12-08",
+            "title": "The Stock Market Is Open Late Now",
+            "sections": [{"heading": "23/5", "body": "One.\n\nTwo."}],
+        },
+        root=tmp_path,
+    )
+    assert with_note["sections"][0]["summary"] == "하루 23시간 거래다."
+    assert with_note["sections"][0]["paragraphs"] == ["One.", "Two."]
 
 
 def test_commentary_summary_stops_near_ten_lines():
