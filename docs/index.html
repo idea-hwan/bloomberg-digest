@@ -270,16 +270,16 @@
       font-size: 17px;
       line-height: 1.6;
     }
-    #column .summary p { margin: 0 0 22px; }
-    #column .summary p.gloss {
-      margin: 2px 0 20px;
+    #column .gloss {
+      margin: 0 0 14px;
       padding: 10px 14px;
       background: var(--chip);
       border-radius: 10px;
       line-height: 1.55;
     }
+    #column .summary p { margin: 0 0 22px; }
     #column .summary br { display: block; margin-top: 10px; }
-    #column .fold[aria-expanded="true"] + .summary { display: block; }
+    #column .fold[aria-expanded="true"] ~ .summary { display: block; }
     .stories li.note { display: block; }
     ol li, .stories li {
       display: grid;
@@ -380,7 +380,7 @@
       .market .value span { display: block; margin-top: 2px; font-size: 13px; }
       .market strong { font-size: 17px; }
       ol li, .stories li { font-size: 16px; padding: 13px 0; }
-      #morning .fold, #morning .summary, #commentary .fold, #commentary .summary, #column .fold, #column .summary, .narrative { font-size: 16px; }
+      #morning .fold, #morning .summary, #commentary .fold, #commentary .summary, #column .fold, #column .gloss, #column .summary, .narrative { font-size: 16px; }
       .expand { min-height: 44px; }
       .board {
         grid-template-columns: repeat(5, 120px);
@@ -621,10 +621,11 @@
       renderCalendar(columnDatesEl, columnSelected, "", "", dates);
       const column = DATA.days[columnSelected].column;
       columnTitleEl.textContent = column.title || "Money Stuff";
-      columnEl.innerHTML = (column.sections || []).map((section, index) => `
+      columnEl.innerHTML = (column.sections || []).map((section) => `
         <li>
-          <button type="button" class="fold" aria-expanded="${index === 0 ? "true" : "false"}"><span>${esc(section.heading)}</span></button>
-          <div class="summary">${section.summary ? `<p class="gloss">${esc(section.summary)}</p>` : ""}${(section.paragraphs || []).map((part) => columnParagraph(part)).join("")}</div>
+          <button type="button" class="fold" aria-expanded="false"><span>${esc(section.heading)}</span></button>
+          ${section.summary ? `<p class="gloss">${esc(section.summary)}</p>` : ""}
+          <div class="summary">${(section.paragraphs || []).map((part) => columnParagraph(part)).join("")}</div>
         </li>
       `).join("");
     }
