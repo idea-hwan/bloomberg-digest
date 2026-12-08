@@ -1,4 +1,3 @@
-import json
 from datetime import date, timedelta
 
 from app.preview import column_view, commentary_summary, daily_view, first_sentence, issues_for, market_label, narrative_for, recent_dates, review_friday, summarize, themes_for, week_windows
@@ -16,18 +15,8 @@ def test_column_view_keeps_titled_sections(tmp_path):
     assert view["sections"] == [{"heading": "Proxy non-voting", "paragraphs": ["One.", "Two."]}]
     folder = tmp_path / "data" / "ko" / "money_stuff"
     folder.mkdir(parents=True)
-    (folder / "2026-12-04.json").write_text(
-        json.dumps(
-            {
-                "sections": [
-                    {"heading": "Proxy non-voting", "paragraphs": ["하나.", "둘."]},
-                ]
-            },
-            ensure_ascii=False,
-        ),
-        encoding="utf-8",
-    )
-    translated = column_view(
+    (folder / "2026-12-04.json").write_text('{"sections":[{"heading":"Proxy non-voting","paragraphs":["하나.","둘."]}]}', encoding="utf-8")
+    original = column_view(
         {
             "date": "2026-12-04",
             "title": "You Don’t Have to Vote Your Stock",
@@ -35,8 +24,7 @@ def test_column_view_keeps_titled_sections(tmp_path):
         },
         root=tmp_path,
     )
-    assert translated["title"] == "You Don’t Have to Vote Your Stock"
-    assert translated["sections"][0]["paragraphs"] == ["하나.", "둘."]
+    assert original["sections"][0]["paragraphs"] == ["One.", "Two."]
 
 
 def test_commentary_summary_stops_near_ten_lines():

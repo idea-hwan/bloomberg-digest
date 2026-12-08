@@ -141,34 +141,14 @@ def _load_days() -> dict[str, dict]:
     return days
 
 
-def load_korean(root: Path, day: str) -> dict[str, list[str]]:
-    if not day:
-        return {}
-    path = root / "data" / "ko" / "money_stuff" / f"{day}.json"
-    if not path.is_file():
-        return {}
-    try:
-        data = json.loads(path.read_text(encoding="utf-8"))
-    except (OSError, json.JSONDecodeError):
-        return {}
-    found: dict[str, list[str]] = {}
-    for section in data.get("sections") or []:
-        heading = str(section.get("heading") or "")
-        paragraphs = [str(part).strip() for part in section.get("paragraphs") or [] if str(part).strip()]
-        if heading and paragraphs:
-            found[heading] = paragraphs
-    return found
-
-
 def column_view(row: dict, root: Path | None = None) -> dict | None:
-    translated = load_korean(root or ROOT, str(row.get("date") or ""))
     sections = []
     for section in row.get("sections") or []:
         heading = section.get("heading") or ""
         paragraphs = [part.strip() for part in (section.get("body") or "").split("\n\n") if part.strip()]
         if not heading or not paragraphs:
             continue
-        sections.append({"heading": heading, "paragraphs": translated.get(heading) or paragraphs})
+        sections.append({"heading": heading, "paragraphs": paragraphs})
     if not sections:
         return None
     return {"title": row.get("title") or row.get("subject") or "", "sections": sections}
