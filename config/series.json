@@ -16,6 +16,11 @@
       "name": "Money Stuff",
       "subject_contains": "Money Stuff",
       "subject_excludes": "The Podcast"
+    },
+    {
+      "id": "authers",
+      "name": "John Authers",
+      "from_contains": "John Authers"
     }
   ]
 }

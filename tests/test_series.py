@@ -61,6 +61,28 @@ def test_subject_excludes_drops_podcast(tmp_path: Path):
     assert not subject_matches(series, "Money Stuff: The Podcast: Fakeovers")
 
 
+def test_from_contains_matches_authers(tmp_path: Path):
+    path = tmp_path / "series.json"
+    _write_config(
+        path,
+        {
+            "label": "bloomberg",
+            "series": [
+                {
+                    "id": "authers",
+                    "name": "John Authers",
+                    "from_contains": "John Authers",
+                }
+            ],
+        },
+    )
+    series = load_series(path)[0]
+    assert gmail_query(series, 40) == (
+        'label:"bloomberg" from:"John Authers" newer_than:40d'
+    )
+    assert subject_matches(series, "American exceptionalism is showing some cracks")
+
+
 def test_duplicate_series_id(tmp_path: Path):
     path = tmp_path / "series.json"
     _write_config(

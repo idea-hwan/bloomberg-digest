@@ -215,3 +215,29 @@ def test_money_stuff_keeps_sections_and_title():
     assert parsed["sections"][0]["body"] == "Shareholders skip the votes that do not matter.\n\nManagers still want a record."
     assert parsed["sections"][1]["body"] == "A roundup of other notes."
     assert parsed["body_parsed"] is True
+
+
+def test_authers_keeps_text_and_drops_charts():
+    parsed = parse_raw(
+        _raw(
+            series="authers",
+            subject="American exceptionalism is showing some cracks",
+            html="""
+            <html><body>
+            <img src="https://assets.bwbx.io/chart.png">
+            <h3>Today’s Points:</h3>
+            <ul><li>Nvidia has dropped 24%.</li><li>The merger is off.</li></ul>
+            <h3>King Dollar</h3>
+            <p>The dollar has surged more than 9%.</p>
+            <img src="https://assets.bwbx.io/dollar.png" alt="dollar chart">
+            <p>Follow us on the social networks.</p>
+            </body></html>
+            """,
+        )
+    )
+    assert parsed["parser"] == "authers"
+    assert parsed["title"] == "American exceptionalism is showing some cracks"
+    assert [section["heading"] for section in parsed["sections"]] == ["Today’s Points:", "King Dollar"]
+    assert parsed["sections"][0]["body"] == "Nvidia has dropped 24%.\n\nThe merger is off."
+    assert parsed["sections"][1]["body"] == "The dollar has surged more than 9%."
+    assert "bwbx" not in parsed["text"]

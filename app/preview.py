@@ -113,7 +113,7 @@ def _load_days() -> dict[str, dict]:
         row = json.loads(path.read_text(encoding="utf-8"))
         day = days.setdefault(
             row["date"],
-            {"date": row["date"], "morning": None, "daily": None, "column": None},
+            {"date": row["date"], "morning": None, "daily": None, "column": None, "authers": None},
         )
         if row["series"] == "morning5":
             day["morning"] = {
@@ -138,13 +138,17 @@ def _load_days() -> dict[str, dict]:
             column = column_view(row)
             if column:
                 day["column"] = column
+        elif row["series"] == "authers":
+            column = column_view(row, series="authers")
+            if column:
+                day["authers"] = column
     return days
 
 
-def load_section_notes(root: Path, day: str) -> dict[str, str]:
+def load_section_notes(root: Path, day: str, series: str = "money_stuff") -> dict[str, str]:
     if not day:
         return {}
-    path = root / "data" / "notes" / "money_stuff" / f"{day}.json"
+    path = root / "data" / "notes" / series / f"{day}.json"
     if not path.is_file():
         return {}
     try:
@@ -160,8 +164,8 @@ def load_section_notes(root: Path, day: str) -> dict[str, str]:
     return found
 
 
-def column_view(row: dict, root: Path | None = None) -> dict | None:
-    notes = load_section_notes(root or ROOT, str(row.get("date") or ""))
+def column_view(row: dict, root: Path | None = None, series: str = "money_stuff") -> dict | None:
+    notes = load_section_notes(root or ROOT, str(row.get("date") or ""), series)
     sections = []
     for section in row.get("sections") or []:
         heading = section.get("heading") or ""

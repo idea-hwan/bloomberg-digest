@@ -187,6 +187,9 @@ STOP_PREFIXES = (
     "you received this",
     "enjoying markets daily",
     "follow us",
+    "more from bloomberg",
+    "want more bloomberg",
+    "like bloomberg",
 )
 PROMO_MARKERS = (
     "follow the news that matters",
@@ -428,6 +431,24 @@ def parse_money_stuff(raw: dict) -> dict:
     return parsed
 
 
+def parse_authers(raw: dict) -> dict:
+    from bs4 import BeautifulSoup
+
+    soup = BeautifulSoup(raw.get("html") or "", "html.parser")
+    sections = _story_sections(soup)
+    parsed = _base(raw)
+    parsed.update(
+        {
+            "parser": "authers",
+            "title": (raw.get("subject") or "").strip(),
+            "sections": sections,
+            "text": _compose(f"{section['heading']}\n\n{section['body']}" for section in sections) or raw.get("text") or "",
+            "body_parsed": bool(sections),
+        }
+    )
+    return parsed
+
+
 def parse_generic(raw: dict) -> dict:
     parsed = _base(raw)
     text = raw.get("text") or ""
@@ -445,6 +466,7 @@ PARSERS = {
     "morning5": parse_morning5,
     "markets_daily": parse_markets_daily,
     "money_stuff": parse_money_stuff,
+    "authers": parse_authers,
 }
 
 
