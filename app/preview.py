@@ -145,7 +145,7 @@ def _load_days() -> dict[str, dict]:
     return days
 
 
-def load_section_notes(root: Path, day: str, series: str = "money_stuff") -> dict[str, str]:
+def load_section_notes(root: Path, day: str, series: str = "money_stuff") -> dict[str, dict]:
     if not day:
         return {}
     path = root / "data" / "notes" / series / f"{day}.json"
@@ -155,13 +155,31 @@ def load_section_notes(root: Path, day: str, series: str = "money_stuff") -> dic
         data = json.loads(path.read_text(encoding="utf-8"))
     except (OSError, json.JSONDecodeError):
         return {}
-    found: dict[str, str] = {}
+    found: dict[str, dict] = {}
     for section in data.get("sections") or []:
         heading = str(section.get("heading") or "")
+        if not heading:
+            continue
         summary = str(section.get("summary") or "").strip()
-        if heading and summary:
-            found[heading] = summary
+        figures = [str(line).strip() for line in section.get("figures") or [] if str(line).strip()]
+        if summary or figures:
+            found[heading] = {"summary": summary, "figures": figures}
     return found
+
+
+def _with_figures(paragraphs: list[str], slots: list[dict], captions: list[str]) -> list:
+    if not slots or not captions:
+        return paragraphs
+    grouped: dict[int, list[str]] = {}
+    for slot, caption in zip(slots, captions):
+        after = slot.get("after")
+        if isinstance(after, int):
+            grouped.setdefault(after, []).append(caption)
+    rendered: list = [{"figure": caption} for caption in grouped.get(-1, [])]
+    for index, paragraph in enumerate(paragraphs):
+        rendered.append(paragraph)
+        rendered.extend({"figure": caption} for caption in grouped.get(index, []))
+    return rendered
 
 
 def column_view(row: dict, root: Path | None = None, series: str = "money_stuff") -> dict | None:
@@ -172,9 +190,13 @@ def column_view(row: dict, root: Path | None = None, series: str = "money_stuff"
         paragraphs = [part.strip() for part in (section.get("body") or "").split("\n\n") if part.strip()]
         if not heading or not paragraphs:
             continue
-        item = {"heading": heading, "paragraphs": paragraphs}
-        if notes.get(heading):
-            item["summary"] = notes[heading]
+        note = notes.get(heading) or {}
+        item = {
+            "heading": heading,
+            "paragraphs": _with_figures(paragraphs, section.get("figures") or [], note.get("figures") or []),
+        }
+        if note.get("summary"):
+            item["summary"] = note["summary"]
         sections.append(item)
     if not sections:
         return None

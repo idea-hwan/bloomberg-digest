@@ -240,4 +240,28 @@ def test_authers_keeps_text_and_drops_charts():
     assert [section["heading"] for section in parsed["sections"]] == ["Today’s Points:", "King Dollar"]
     assert parsed["sections"][0]["body"] == "Nvidia has dropped 24%.\n\nThe merger is off."
     assert parsed["sections"][1]["body"] == "The dollar has surged more than 9%."
+    assert parsed["sections"][1]["figures"] == [{"after": 0}]
     assert "bwbx" not in parsed["text"]
+
+
+def test_authers_keeps_quotes_beside_the_chart_slot():
+    parsed = parse_raw(
+        _raw(
+            series="authers",
+            subject="The Fed hawks take flight in unison",
+            html="""
+            <html><body>
+            <h3>A Win for the Hawks</h3>
+            <p>The committee voted together.</p>
+            <img src="https://assets.bwbx.io/chart.png">
+            <blockquote><em>This is a quote from the room (74%).</em></blockquote>
+            <p>More From Bloomberg Opinion</p>
+            </body></html>
+            """,
+        )
+    )
+    section = parsed["sections"][0]
+    assert section["body"] == "The committee voted together.\n\nThis is a quote from the room (74%)."
+    assert section["figures"] == [{"after": 0}]
+    assert "bwbx" not in parsed["text"]
+    assert "More From" not in section["body"]

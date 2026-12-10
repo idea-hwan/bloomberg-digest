@@ -230,11 +230,38 @@ def _is_promo(text: str) -> bool:
 
 
 def _paragraphs_after(heading) -> list[str]:
+    chunks, _figures = _section_chunks(heading)
+    return chunks
+
+
+def _is_chart(img) -> bool:
+    src = img.get("src") or ""
+    if "bwbx.io" not in src:
+        return False
+    if str(img.get("width") or "") in {"1", "36"}:
+        return False
+    alt = (img.get("alt") or "").casefold()
+    return not any(token in alt for token in ("icon", "ad choices", "liveintent"))
+
+
+def _section_chunks(heading, *, quotes: bool = False, charts: bool = False) -> tuple[list[str], list[dict]]:
+    names = ["p", "li", "h3"]
+    if quotes:
+        names.append("blockquote")
+    if charts:
+        names.append("img")
     chunks: list[str] = []
-    for node in heading.find_all_next(["p", "li", "h3"]):
+    figures: list[dict] = []
+    for node in heading.find_all_next(names):
         if node.name == "h3":
             break
         if node.find_previous("h3") is not heading:
+            continue
+        if node.name == "img":
+            if _is_chart(node):
+                figures.append({"after": len(chunks) - 1})
+            continue
+        if node.name != "blockquote" and node.find_parent("blockquote"):
             continue
         text = squash(node.get_text(" ", strip=True))
         if not text or (chunks and chunks[-1] == text):
@@ -244,7 +271,7 @@ def _paragraphs_after(heading) -> list[str]:
         if _is_promo(text):
             continue
         chunks.append(text)
-    return chunks
+    return chunks, figures
 
 
 def _story_sections(soup) -> list[dict]:
@@ -431,11 +458,27 @@ def parse_money_stuff(raw: dict) -> dict:
     return parsed
 
 
+def _authers_sections(soup) -> list[dict]:
+    sections = []
+    for heading in soup.find_all("h3"):
+        title = squash(heading.get_text(" ", strip=True))
+        if not title or title.casefold().startswith(DROP_HEADINGS):
+            continue
+        body, figures = _section_chunks(heading, quotes=True, charts=True)
+        if not body:
+            continue
+        section = {"heading": title, "body": "\n\n".join(body)}
+        if figures:
+            section["figures"] = figures
+        sections.append(section)
+    return sections
+
+
 def parse_authers(raw: dict) -> dict:
     from bs4 import BeautifulSoup
 
     soup = BeautifulSoup(raw.get("html") or "", "html.parser")
-    sections = _story_sections(soup)
+    sections = _authers_sections(soup)
     parsed = _base(raw)
     parsed.update(
         {

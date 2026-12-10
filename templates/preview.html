@@ -278,6 +278,11 @@
       line-height: 1.55;
     }
     #column .summary p, #authers .summary p { margin: 0 0 22px; }
+    #authers .summary p.figure {
+      padding: 10px 14px;
+      background: var(--chip);
+      border-radius: 10px;
+    }
     #column .summary br, #authers .summary br { display: block; margin-top: 10px; }
     #column .fold[aria-expanded="true"] ~ .summary,
     #authers .fold[aria-expanded="true"] ~ .summary { display: block; }
@@ -618,6 +623,9 @@
     }
 
     function columnParagraph(part) {
+      if (part && typeof part === "object") {
+        return `<p class="figure">${esc(part.figure || "")}</p>`;
+      }
       const lines = String(part)
         .replace(/[ \t]*\n+[ \t]*/g, "\n")
         .replace(/ (?=\(\d+\))/g, "\n")

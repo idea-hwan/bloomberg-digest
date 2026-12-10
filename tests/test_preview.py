@@ -42,6 +42,32 @@ def test_column_view_keeps_titled_sections(tmp_path):
     )
     assert with_note["sections"][0]["summary"] == "하루 23시간 거래다."
     assert with_note["sections"][0]["paragraphs"] == ["One.", "Two."]
+    figures = tmp_path / "data" / "notes" / "authers"
+    figures.mkdir(parents=True)
+    (figures / "2026-12-08.json").write_text(
+        '{"sections":[{"heading":"King Dollar","figures":["The dollar index is back above 103."]}]}',
+        encoding="utf-8",
+    )
+    with_figure = column_view(
+        {
+            "date": "2026-12-08",
+            "title": "American exceptionalism is showing some cracks",
+            "sections": [
+                {
+                    "heading": "King Dollar",
+                    "body": "The dollar has surged.\n\nYields stayed high.",
+                    "figures": [{"after": 0}],
+                }
+            ],
+        },
+        root=tmp_path,
+        series="authers",
+    )
+    assert with_figure["sections"][0]["paragraphs"] == [
+        "The dollar has surged.",
+        {"figure": "The dollar index is back above 103."},
+        "Yields stayed high.",
+    ]
 
 
 def test_commentary_summary_stops_near_ten_lines():

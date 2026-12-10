@@ -1,0 +1,25 @@
+{
+  "sections": [
+    {
+      "heading": "A Win for the Hawks",
+      "figures": [
+        "The chart “The Year the Hawks Took Flight” puts the average end-2027 dot next to the actual fed funds rate at four meetings. The dot moves from about 3.25% in March to about 4.65% in December, while the funds rate rises from about 3.65% to about 4.15%.",
+        "The hand-drawn dot plot shows each member’s end-2027 rate from March to December. The cluster and a red arrow climb from about 2.4% in March to just under 5% in December, where the dots stack between about 4.6% and 5.0%.",
+        "The chart “On the Dot” follows the implied September fed funds rate and the 2-year yield through 9 December. Both jump when the dots are published just before 14:00, peak near 4.79% and 4.85%, and fall back once the press conference starts.",
+        "The chart “Maybe Warsh Is Right???” shows the S&P 500 and the 10-year yield on 9 December. After 14:00 the yield spikes toward 4.99% and the S&P drops toward 7,170, and by the close stocks have recovered to about 7,270 while the yield is back near 4.96%.",
+        "The chart “Does Oracle Portend Doom?” shows Oracle’s CDS spread staying under about 100 basis points for years, then climbing through 2026 to about 400.",
+        "The chart “Tight Conditions” shows US existing-home sales peaking near 7 million before the financial crisis and ending near 3.4 million, the weakest stretch since those crisis lows."
+      ]
+    },
+    {
+      "heading": "Another Man’s Poison",
+      "figures": [
+        "The chart “No Safe Haven From Cyberattacks” shows Bitcoin falling from about $90,000 in January to the mid-$50,000s at an NSA advisory in December, then dropping to about $42,000 before a bounce toward $50,000.",
+        "The chart “A Quantum Leap” shows Palo Alto Networks, Fortinet, and CrowdStrike up roughly 90% to 150% since the end of 2025, while the Nasdaq-100 is about flat.",
+        "The chart “Surviving an Apocalypse” shows the S&P Composite 1500 Software index falling to about 3,700 in 2023, reaching about 9,000 in late 2025, and ending near 7,500 after a sharp 2026 drop and rebound.",
+        "The chart “From Deep Drawdown to Record Highs” shows the Global X Cybersecurity ETF drifting around $20 to $35 for years, then climbing inside a rising channel from about $22 to about $55 after the NSA’s quantum-risk advisory.",
+        "A Digicert survey shown by Barclays asks what quantum attackers will target first. Financial data leads at about 58%, crypto assets are just above 50%, and medical records and leaked documents sit near 22% to 25%."
+      ]
+    }
+  ]
+}

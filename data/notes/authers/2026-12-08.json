@@ -6,15 +6,31 @@
     },
     {
       "heading": "American Exceptionalism",
-      "summary": "US stocks beat the rest of the world for 15 years, but pension managers are losing confidence in the US, and the S&P 500 has lagged since the post-election rally."
+      "summary": "US stocks beat the rest of the world for 15 years, but pension managers are losing confidence in the US, and the S&P 500 has lagged since the post-election rally.",
+      "figures": [
+        "The chart “US Exceptionalism Is the Exception” indexes the S&P 500 against the MSCI All-World excluding the US at 100 on 1 January 1988. The line stayed near 150 to 300 until about 2011, then climbed to a peak near 700 and finished around 650.",
+        "Asked if they are likely to rotate out of US assets into equities elsewhere over five years, pension plans said likely for 38% on Europe, 29% on emerging markets excluding China, and 23% on China. Unlikely was 8%, 13%, and 38%.",
+        "The same question for fixed income got a likely response of 36% for Europe, 26% for emerging markets excluding China, and 8% for China. For China, 71% said unlikely.",
+        "On financial repression, 29% said it will not happen, 50% said it may, and 21% said it will. On politicisation of the Fed, the split was 33%, 46%, and 21%.",
+        "On whether huge US AI spending delivers over five years, 11% said yes to sustainable returns, 46% maybe, and 43% no. For productivity growth, 25% said yes, 44% maybe, and 31% no."
+      ]
     },
     {
       "heading": "King Dollar",
-      "summary": "Trump dislikes a strong dollar, but it is up more than 9% from the January low and could keep rising if the Fed stays hawkish."
+      "summary": "Trump dislikes a strong dollar, but it is up more than 9% from the January low and could keep rising if the Fed stays hawkish.",
+      "figures": [
+        "The chart “Weaker Dollar Proves Slippery” shows the dollar index from 2022 into late 2026. It peaked near 113 after the first post-Covid Fed hike, fell through the pre-2024 election line near 103 around Liberation Day, and was back above that line by the US midterms.",
+        "The chart “Greenback’s Exceptionalism” plots the Nasdaq-100 and the 10-year Treasury yield from October to December 2026. Both peaked in October, near 31,000 and 5.3%, then fell together, ending with the Nasdaq near 26,500 and the yield near 5%.",
+        "The chart “US inflation expectations are low, arguing against rate hikes” shows 10-year breakeven inflation and WTI crude from 2022 to 2026. Breakevens settled near 2% after 2022, jumped with oil earlier in 2026, and then fell back near 1.9% as oil dropped from about 75."
+      ]
     },
     {
       "heading": "Reading the Room",
-      "summary": "Points of Return said Huang should not return, readers on X disagreed, and polls now call the reinstatement unpopular."
+      "summary": "Points of Return said Huang should not return, readers on X disagreed, and polls now call the reinstatement unpopular.",
+      "figures": [
+        "The Bloomberg Opinion post says those supporting Jensen Huang’s return to Nvidia after the scandal are misreading the room, and tells them to get over it and move on. It shows 115 replies, 62 reposts, and 277 likes.",
+        "The chart “Reading the Room” shows Nvidia normalized to 100 on 6 November 2026. It fell to about 93 when Huang admitted the affair and about 87 when he resigned, jumped from about 65 to 88 when he was reinstated, and slid to about 67 after he testified."
+      ]
     },
     {
       "heading": "Survival Tips",
