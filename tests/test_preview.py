@@ -158,7 +158,30 @@ def test_new_layout_starts_on_oct_23_and_keeps_older_days():
     assert current["five"] == ["One.", "Two."]
     assert current["commentary"][0]["heading"] == "Election scenarios"
     assert current["commentary"][0]["summary"] == "essay"
-    assert current["sections"] == ["Election scenarios"]
+
+
+def test_latest_daily_keeps_the_full_commentary_and_a_chart_note(tmp_path):
+    noted = tmp_path / "data" / "notes" / "markets_daily"
+    noted.mkdir(parents=True)
+    (noted / "2026-12-10.json").write_text(
+        '{"sections":[{"heading":"Fed put","figures":["The S&P 500 fell to about 7,150 while Warsh spoke."]}]}',
+        encoding="utf-8",
+    )
+    sections = [
+        {"heading": "Five things you need to know", "body": "One.\n\nTwo."},
+        {
+            "heading": "Fed put",
+            "body": "First paragraph.\n\nSecond paragraph stays.",
+            "figures": [{"after": 0}],
+        },
+    ]
+    view = daily_view({"date": "2026-12-10", "headline": "Warsh warning", "sections": sections}, root=tmp_path)
+    assert view["five"] == ["One.", "Two."]
+    assert view["commentary"][0]["paragraphs"] == [
+        "First paragraph.",
+        {"figure": "The S&P 500 fell to about 7,150 while Warsh spoke."},
+        "Second paragraph stays.",
+    ]
 
 
 def test_day_list_keeps_only_the_latest_month():

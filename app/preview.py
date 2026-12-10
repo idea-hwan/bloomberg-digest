@@ -29,6 +29,7 @@ THEMES = (
 WEEKDAYS = "월화수목금토일"
 LATIN_ALIAS = re.compile(r"^[a-z0-9]+$")
 LAYOUT_FROM = date(2026, 10, 23)
+FULL_STORY_FROM = date(2026, 12, 10)
 MARKET_NAMES = {
     "S&P 500 지수": "S&P 500",
     "나스닥 100 지수": "Nasdaq 100",
@@ -81,17 +82,44 @@ def summarize(body: str) -> str:
     return paragraphs[0] if paragraphs else ""
 
 
-def daily_view(row: dict) -> dict:
-    notes = [
-        {
-            "heading": section.get("heading") or "",
-            "summary": commentary_summary(section.get("body") or ""),
-        }
-        for section in row.get("sections") or []
-        if section.get("heading") and not _skipped(section.get("heading") or "")
-    ]
+def load_markets_notes(root: Path, day: str) -> dict[str, list[str]]:
+    path = root / "data" / "notes" / "markets_daily" / f"{day}.json"
+    if not day or not path.is_file():
+        return {}
+    try:
+        data = json.loads(path.read_text(encoding="utf-8"))
+    except (OSError, json.JSONDecodeError):
+        return {}
+    found: dict[str, list[str]] = {}
+    for section in data.get("sections") or []:
+        heading = str(section.get("heading") or "")
+        figures = [str(line).strip() for line in section.get("figures") or [] if str(line).strip()]
+        if heading and figures:
+            found[heading] = figures
+    return found
+
+
+def daily_view(row: dict, root: Path | None = None) -> dict:
+    day = str(row.get("date") or "")
+    full = bool(day) and date.fromisoformat(day) >= FULL_STORY_FROM
+    captions = load_markets_notes(root or ROOT, day) if full else {}
+    notes = []
+    for section in row.get("sections") or []:
+        heading = section.get("heading") or ""
+        if not heading or _skipped(heading):
+            continue
+        if full:
+            paragraphs = [part.strip() for part in (section.get("body") or "").split("\n\n") if part.strip()]
+            notes.append(
+                {
+                    "heading": heading,
+                    "paragraphs": _with_figures(paragraphs, section.get("figures") or [], captions.get(heading) or []),
+                }
+            )
+        else:
+            notes.append({"heading": heading, "summary": commentary_summary(section.get("body") or "")})
     view = {"headline": row.get("headline") or "", "sections": [note["heading"] for note in notes]}
-    if date.fromisoformat(row["date"]) < LAYOUT_FROM:
+    if not day or date.fromisoformat(day) < LAYOUT_FROM:
         return view
     five_body = next(
         (
@@ -147,12 +175,9 @@ def load_morning_notes(root: Path, day: str) -> dict[int, list[str]]:
     return found
 
 
-FULL_MORNING_FROM = date(2026, 12, 10)
-
-
 def morning_view(row: dict, root: Path | None = None) -> dict:
     day = str(row.get("date") or "")
-    full = bool(day) and date.fromisoformat(day) >= FULL_MORNING_FROM
+    full = bool(day) and date.fromisoformat(day) >= FULL_STORY_FROM
     notes = load_morning_notes(root or ROOT, day) if full else {}
     items = []
     for item in row.get("items") or []:

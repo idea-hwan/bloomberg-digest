@@ -260,6 +260,11 @@
       line-height: 1.5;
     }
     #commentary .summary p { margin: 0 0 12px; }
+    #commentary .summary p.figure {
+      padding: 10px 14px;
+      background: var(--chip);
+      border-radius: 10px;
+    }
     #commentary .fold[aria-expanded="true"] + .summary { display: block; }
     #column li, #authers li { display: block; padding: 0; }
     #column .fold, #authers .fold {
@@ -617,7 +622,13 @@
           ? notes.map((note) => `
             <li>
               <button type="button" class="fold" aria-expanded="false"><span>${esc(note.heading)}</span></button>
-              ${note.summary ? `<div class="summary">${note.summary.split(/\n\n/).map((part) => `<p>${esc(part)}</p>`).join("")}</div>` : ""}
+              <div class="summary">${note.paragraphs
+                ? note.paragraphs.map((part) => (
+                  part && typeof part === "object"
+                    ? `<p class="figure">${esc(part.figure || "")}</p>`
+                    : `<p>${esc(part)}</p>`
+                )).join("")
+                : (note.summary ? note.summary.split(/\n\n/).map((part) => `<p>${esc(part)}</p>`).join("") : "")}</div>
             </li>
           `).join("")
           : `<p class="empty">이 날은 commentary가 없습니다.</p>`;

@@ -275,16 +275,19 @@ def _section_chunks(heading, *, quotes: bool = False, charts: bool = False) -> t
     return chunks, figures
 
 
-def _story_sections(soup) -> list[dict]:
+def _story_sections(soup, *, charts: bool = False) -> list[dict]:
     sections = []
     for heading in soup.find_all("h3"):
         title = squash(heading.get_text(" ", strip=True))
         if not title or title.casefold().startswith(DROP_HEADINGS):
             continue
-        body = _paragraphs_after(heading)
-        if not body:
+        chunks, figures = _section_chunks(heading, charts=charts)
+        if not chunks:
             continue
-        sections.append({"heading": title, "body": "\n\n".join(body)})
+        section = {"heading": title, "body": "\n\n".join(chunks)}
+        if figures:
+            section["figures"] = figures
+        sections.append(section)
     return sections
 
 
@@ -422,7 +425,7 @@ def _parse_markets_html(raw: dict) -> dict | None:
     soup = BeautifulSoup(raw.get("html") or "", "html.parser")
     if soup.find("h3") is None:
         return None
-    sections = _story_sections(soup)
+    sections = _story_sections(soup, charts=True)
     text = _compose(f"{section['heading']}\n\n{section['body']}" for section in sections)
     headline, secondary = markets_subject(raw.get("subject") or "")
     parsed = _base(raw)
