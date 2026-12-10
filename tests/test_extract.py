@@ -217,6 +217,28 @@ def test_money_stuff_keeps_sections_and_title():
     assert parsed["body_parsed"] is True
 
 
+def test_things_happen_puts_each_item_on_its_own_line():
+    parsed = parse_raw(
+        _raw(
+            series="money_stuff",
+            subject="Money Stuff: What If the Stocks Are Fake?",
+            html="""
+            <html><body>
+            <h3>Things happen</h3>
+            <p>M.L.B. Pitcher Found Guilty in Sports Betting Case . “AI is a macro factor now.” Asset managers revamp their websites.</p>
+            <p>[1] A footnote stays together. It has two sentences.</p>
+            </body></html>
+            """,
+        )
+    )
+    assert parsed["sections"][0]["body"] == (
+        "M.L.B. Pitcher Found Guilty in Sports Betting Case.\n"
+        "“AI is a macro factor now.”\n"
+        "Asset managers revamp their websites.\n\n"
+        "[1] A footnote stays together. It has two sentences."
+    )
+
+
 def test_authers_keeps_text_and_drops_charts():
     parsed = parse_raw(
         _raw(

@@ -24,6 +24,7 @@ ITEM_RE = re.compile(
 )
 MARKETS_SUBJECT_RE = re.compile(r"^Markets Daily:\s*(.+)$", re.I)
 MONEY_SUBJECT_RE = re.compile(r"^Money Stuff:\s*(.+)$", re.I)
+THING_BREAK = re.compile(r"(?<![A-Z])[.!?][”\"’']?\s+(?=[A-Z“\"‘'])")
 PLUS_RE = re.compile(r"\s+[-–—]\s+Plus,?\s+", re.I)
 SKIP_PARAGRAPHS = {"markets daily", "bloomberg"}
 
@@ -440,11 +441,39 @@ def money_title(subject: str) -> str:
     return match.group(1).strip() if match else subject.strip()
 
 
+def _things_lines(text: str) -> str:
+    if text.lstrip().startswith("["):
+        return text
+    parts: list[str] = []
+    start = 0
+    for match in THING_BREAK.finditer(text):
+        item = text[start : match.start()] + match.group().rstrip()
+        item = re.sub(r"\s+([.!?])", r"\1", item).strip()
+        if item:
+            parts.append(item)
+        start = match.end()
+    tail = re.sub(r"\s+([.!?])", r"\1", text[start:]).strip()
+    if tail:
+        parts.append(tail)
+    if len(parts) < 2:
+        return text
+    return "\n".join(parts)
+
+
+def _break_things_happen(sections: list[dict]) -> list[dict]:
+    for section in sections:
+        if str(section.get("heading") or "").casefold() != "things happen":
+            continue
+        chunks = str(section.get("body") or "").split("\n\n")
+        section["body"] = "\n\n".join(_things_lines(chunk) for chunk in chunks)
+    return sections
+
+
 def parse_money_stuff(raw: dict) -> dict:
     from bs4 import BeautifulSoup
 
     soup = BeautifulSoup(raw.get("html") or "", "html.parser")
-    sections = _story_sections(soup)
+    sections = _break_things_happen(_story_sections(soup))
     parsed = _base(raw)
     parsed.update(
         {
