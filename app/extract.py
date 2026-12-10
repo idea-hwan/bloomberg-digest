@@ -335,17 +335,41 @@ def _base(raw: dict) -> dict:
     }
 
 
+def _charts_before(heading) -> list[dict]:
+    found = []
+    for node in heading.find_all_previous(["img", "p", "h3"]):
+        if node.name in {"p", "h3"}:
+            break
+        if _is_chart(node) and node.find_previous("p") is not None:
+            found.append({"after": -1})
+    found.reverse()
+    return found
+
+
+def _morning_items(soup) -> list[dict]:
+    items = []
+    for heading in soup.find_all("h3"):
+        title = squash(heading.get_text(" ", strip=True))
+        if not title or title.casefold().startswith(DROP_HEADINGS):
+            continue
+        chunks, figures = _section_chunks(heading, charts=True)
+        if not chunks:
+            continue
+        figures = _charts_before(heading) + figures
+        item = {"n": len(items) + 1, "headline": title, "body": "\n\n".join(chunks)}
+        if figures:
+            item["figures"] = figures
+        items.append(item)
+    return items
+
+
 def _parse_morning_html(raw: dict) -> dict | None:
     from bs4 import BeautifulSoup
 
     soup = BeautifulSoup(raw.get("html") or "", "html.parser")
     if soup.find("h3") is None:
         return None
-    sections = _story_sections(soup)
-    items = [
-        {"n": index, "headline": section["heading"], "body": section["body"]}
-        for index, section in enumerate(sections, start=1)
-    ]
+    items = _morning_items(soup)
     lead = _morning_lead(soup)
     markets = _market_rows(soup)
     market_lines = ["시장을 한눈에"] if markets else []

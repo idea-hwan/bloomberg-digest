@@ -163,6 +163,45 @@ def test_morning_html_keeps_stories_and_drops_ads():
     assert parsed["body_parsed"] is True
 
 
+def test_morning_html_marks_a_chart_before_the_story():
+    parsed = parse_raw(
+        _raw(
+            html="""
+            <html><body>
+            <img src="https://assets.bwbx.io/logo.png">
+            <p>전문가들은 이번 결정이 매파적이었다고 평가했다.</p>
+            <img src="https://assets.bwbx.io/fed.png">
+            <h3>연준, 25bp 인상</h3>
+            <p>연준은 기준금리를 25bp 인상했다.</p>
+            </body></html>
+            """,
+        )
+    )
+    assert parsed["items"][0]["figures"] == [{"after": -1}]
+    assert "bwbx" not in parsed["text"]
+
+
+def test_morning_html_marks_a_chart_slot_inside_the_story():
+    parsed = parse_raw(
+        _raw(
+            html="""
+            <html><body>
+            <h3>연준, 25bp 인상</h3>
+            <p>연준은 기준금리를 25bp 인상했다.</p>
+            <img src="https://assets.bwbx.io/chart.png">
+            <p>위원들은 내년 추가 인상을 시사했다.</p>
+            <h3>캐나다, 금리 인상</h3>
+            <p>캐나다중앙은행도 금리를 올렸다.</p>
+            </body></html>
+            """,
+        )
+    )
+    assert parsed["items"][0]["body"] == "연준은 기준금리를 25bp 인상했다.\n\n위원들은 내년 추가 인상을 시사했다."
+    assert parsed["items"][0]["figures"] == [{"after": 0}]
+    assert "figures" not in parsed["items"][1]
+    assert "bwbx" not in parsed["text"]
+
+
 def test_markets_html_keeps_sections_and_drops_promos():
     parsed = parse_raw(
         _raw(

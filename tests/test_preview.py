@@ -1,6 +1,6 @@
 from datetime import date, timedelta
 
-from app.preview import column_view, commentary_summary, daily_view, first_sentence, issues_for, market_label, narrative_for, recent_dates, review_friday, summarize, themes_for, week_windows
+from app.preview import column_view, commentary_summary, daily_view, first_sentence, issues_for, market_label, morning_view, narrative_for, recent_dates, review_friday, summarize, themes_for, week_windows
 
 def test_column_view_keeps_titled_sections(tmp_path):
     assert column_view({"title": "Alpha Never Sleeps", "sections": []}, root=tmp_path) is None
@@ -92,6 +92,56 @@ def test_day_headline_is_the_first_sentence_of_the_lead():
     assert first_sentence(spaced) == "중동 긴장까지 고조되면서 뉴욕증시가 급락했다."
     body = "첫 문단이다. 둘째 문장이다.\n\n둘째 문단은 빼야 한다."
     assert summarize(body) == "첫 문단이다. 둘째 문장이다."
+
+
+def test_morning_view_keeps_the_full_story_and_a_chart_note(tmp_path):
+    noted = tmp_path / "data" / "notes" / "morning5"
+    noted.mkdir(parents=True)
+    (noted / "2026-12-10.json").write_text(
+        '{"items":[{"n":1,"figures":["점도표는 3월 3.25%에서 12월 4.65%로 올라갔다."]}]}',
+        encoding="utf-8",
+    )
+    view = morning_view(
+        {
+            "date": "2026-12-10",
+            "hook": "매파연준",
+            "lead": "연준이 금리를 올렸다. 시장은 되돌렸다.",
+            "markets": [],
+            "items": [
+                {
+                    "n": 1,
+                    "headline": "연준, 25bp 인상",
+                    "body": "연준은 기준금리를 올렸다.\n\n위원들은 추가 인상을 시사했다.",
+                    "figures": [{"after": 0}],
+                }
+            ],
+        },
+        root=tmp_path,
+    )
+    assert view["items"][0]["paragraphs"] == [
+        "연준은 기준금리를 올렸다.",
+        {"figure": "점도표는 3월 3.25%에서 12월 4.65%로 올라갔다."},
+        "위원들은 추가 인상을 시사했다.",
+    ]
+    earlier = morning_view(
+        {
+            "date": "2026-12-09",
+            "hook": "어제",
+            "lead": "어제 문장이다.",
+            "markets": [],
+            "items": [
+                {
+                    "n": 1,
+                    "headline": "어제 소식",
+                    "body": "첫 문단만 보인다.\n\n둘째 문단은 빼 둔다.",
+                    "figures": [{"after": 0}],
+                }
+            ],
+        },
+        root=tmp_path,
+    )
+    assert earlier["items"][0]["summary"] == "첫 문단만 보인다."
+    assert "paragraphs" not in earlier["items"][0]
 
 
 def test_new_layout_starts_on_oct_23_and_keeps_older_days():

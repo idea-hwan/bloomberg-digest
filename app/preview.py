@@ -116,22 +116,7 @@ def _load_days() -> dict[str, dict]:
             {"date": row["date"], "morning": None, "daily": None, "column": None, "authers": None},
         )
         if row["series"] == "morning5":
-            day["morning"] = {
-                "hook": row.get("hook") or "",
-                "line": first_sentence(row.get("lead") or ""),
-                "markets": [
-                    {**item, "name": market_label(item.get("name") or "")}
-                    for item in row.get("markets") or []
-                ],
-                "items": [
-                    {
-                        "n": item["n"],
-                        "headline": item["headline"],
-                        "summary": summarize(item.get("body") or ""),
-                    }
-                    for item in row.get("items") or []
-                ],
-            }
+            day["morning"] = morning_view(row)
         elif row["series"] == "markets_daily":
             day["daily"] = daily_view(row)
         elif row["series"] == "money_stuff":
@@ -143,6 +128,54 @@ def _load_days() -> dict[str, dict]:
             if column:
                 day["authers"] = column
     return days
+
+
+def load_morning_notes(root: Path, day: str) -> dict[int, list[str]]:
+    path = root / "data" / "notes" / "morning5" / f"{day}.json"
+    if not day or not path.is_file():
+        return {}
+    try:
+        data = json.loads(path.read_text(encoding="utf-8"))
+    except (OSError, json.JSONDecodeError):
+        return {}
+    found: dict[int, list[str]] = {}
+    for item in data.get("items") or []:
+        number = item.get("n")
+        figures = [str(line).strip() for line in item.get("figures") or [] if str(line).strip()]
+        if isinstance(number, int) and figures:
+            found[number] = figures
+    return found
+
+
+FULL_MORNING_FROM = date(2026, 12, 10)
+
+
+def morning_view(row: dict, root: Path | None = None) -> dict:
+    day = str(row.get("date") or "")
+    full = bool(day) and date.fromisoformat(day) >= FULL_MORNING_FROM
+    notes = load_morning_notes(root or ROOT, day) if full else {}
+    items = []
+    for item in row.get("items") or []:
+        headline = item.get("headline") or ""
+        paragraphs = [part.strip() for part in (item.get("body") or "").split("\n\n") if part.strip()]
+        if not headline or not paragraphs:
+            continue
+        number = item.get("n")
+        if full:
+            captions = notes.get(number, []) if isinstance(number, int) else []
+            shown = _with_figures(paragraphs, item.get("figures") or [], captions)
+            items.append({"n": number, "headline": headline, "paragraphs": shown})
+        else:
+            items.append({"n": number, "headline": headline, "summary": summarize(item.get("body") or "")})
+    return {
+        "hook": row.get("hook") or "",
+        "line": first_sentence(row.get("lead") or ""),
+        "markets": [
+            {**market, "name": market_label(market.get("name") or "")}
+            for market in row.get("markets") or []
+        ],
+        "items": items,
+    }
 
 
 def load_section_notes(root: Path, day: str, series: str = "money_stuff") -> dict[str, dict]:

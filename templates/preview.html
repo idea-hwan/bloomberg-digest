@@ -237,6 +237,12 @@
       line-height: 1.5;
       letter-spacing: -0.02em;
     }
+    #morning .summary p { margin: 0 0 14px; }
+    #morning .summary p.figure {
+      padding: 10px 14px;
+      background: var(--chip);
+      border-radius: 10px;
+    }
     #morning .fold[aria-expanded="true"] + .summary { display: block; }
     #commentary li { display: block; padding: 0; }
     #commentary .fold {
@@ -587,7 +593,13 @@
             <button type="button" class="fold" aria-expanded="false">
               <span class="num">${item.n}</span><span>${esc(item.headline)}</span>
             </button>
-            ${item.summary ? `<p class="summary">${esc(item.summary)}</p>` : ""}
+            <div class="summary">${item.paragraphs
+              ? item.paragraphs.map((part) => (
+                part && typeof part === "object"
+                  ? `<p class="figure">${esc(part.figure || "")}</p>`
+                  : `<p>${esc(part)}</p>`
+              )).join("")
+              : (item.summary ? `<p>${esc(item.summary)}</p>` : "")}</div>
           </li>
         `).join("")
         : `<p class="empty">이 날은 오늘 아침 5가지가 없습니다.</p>`;
