@@ -130,9 +130,13 @@
       background: var(--ink);
       color: var(--paper);
     }
-    .weekhead { flex-direction: column; align-items: stretch; }
-    .weekhead .cal { width: min(100%, 420px); }
     .theme-col { width: 100%; }
+    #week-leadbox[hidden],
+    #week-markets[hidden] { display: none; }
+    .move .hits { display: block; }
+    .move .dek { margin-top: 8px; font-size: 16px; }
+    .move .hits li { grid-template-columns: 52px 64px 1fr; }
+    .move .hits li span:last-child { color: var(--ink); }
     .issue-head {
       display: flex;
       justify-content: space-between;
@@ -456,10 +460,14 @@
       </section>
     </div>
     <div id="view-themes" hidden>
-      <div class="dayhead weekhead">
+      <div class="dayhead">
         <div class="cal" id="week-dates"></div>
-        <div id="theme-list" class="theme-col"></div>
+        <article class="leadbox" id="week-leadbox" hidden>
+          <h2 class="hook" id="week-lead"></h2>
+        </article>
       </div>
+      <div class="markets" id="week-markets" hidden></div>
+      <div id="theme-list" class="theme-col"></div>
     </div>
     <div id="view-column" hidden>
       <div class="dayhead">
@@ -509,6 +517,9 @@
     const dailySection = document.querySelector("#daily-section");
     const dailyEl = document.querySelector("#daily");
     const themeList = document.querySelector("#theme-list");
+    const weekLeadBox = document.querySelector("#week-leadbox");
+    const weekLead = document.querySelector("#week-lead");
+    const weekMarkets = document.querySelector("#week-markets");
     const columnDatesEl = document.querySelector("#column-dates");
     const columnTitleEl = document.querySelector("#column-title");
     const columnEl = document.querySelector("#column");
@@ -724,8 +735,32 @@
 
     function renderThemes() {
       const week = DATA.weeks[weekEnd];
-      const issues = week.issues || [];
+      const lead = week.lead || "";
+      weekLeadBox.hidden = !lead;
+      weekLead.textContent = lead;
+      const quotes = week.quotes || [];
+      weekMarkets.hidden = quotes.length === 0;
+      weekMarkets.innerHTML = quotes.map((row) => `
+        <article class="market">
+          <div class="name">${esc(row.name)}</div>
+          <div class="value"><strong>${esc(row.value)}</strong><span class="${tone(row.change)}">${esc(row.change)}</span></div>
+        </article>
+      `).join("");
+      const moves = week.moves || [];
       renderWeekDates();
+      if (moves.length) {
+        themeList.innerHTML = moves.map((move) => `
+          <article class="theme move">
+            <div class="issue-head"><strong>${esc(move.name)}</strong><span class="count">${esc(move.change || "")}</span></div>
+            <p class="dek">${esc(move.line || "")}</p>
+            <ul class="hits">
+              ${(move.hits || []).map((hit) => `<li><span>${shortDate(hit.date)}</span><span class="series">${esc(hit.series)}</span><span>${esc(hit.headline)}</span></li>`).join("")}
+            </ul>
+          </article>
+        `).join("");
+        return;
+      }
+      const issues = week.issues || [];
       themeList.innerHTML = issues.length ? issues.map((issue) => `
         <article class="theme issue" aria-expanded="true">
           <div class="issue-head"><strong>${esc(issue.name)}</strong><span class="count">${issue.mentions}건${issue.metric ? ` · ${esc(issue.metric.name)}` : ""}</span></div>

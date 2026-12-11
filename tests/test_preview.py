@@ -1,6 +1,6 @@
 from datetime import date, timedelta
 
-from app.preview import _apply_quote_notes, column_view, commentary_summary, daily_view, first_sentence, issues_for, load_quote_notes, market_label, merge_quotes, morning_view, narrative_for, recent_dates, review_friday, summarize, themes_for, week_windows
+from app.preview import _apply_quote_notes, column_view, commentary_summary, daily_view, first_sentence, issues_for, load_quote_notes, market_label, merge_quotes, morning_view, narrative_for, recent_dates, review_friday, summarize, themes_for, week_quotes, week_windows
 
 def test_column_view_keeps_titled_sections(tmp_path):
     assert column_view({"title": "Alpha Never Sleeps", "sections": []}, root=tmp_path) is None
@@ -330,3 +330,30 @@ def test_weekend_review_keeps_topics_mentioned_twice():
     assert iran["cells"]["2026-11-09"] == "미·이란 합의"
     assert weeks["2026-11-16"]["issues"] == []
     assert issues_for(days, date(2026, 11, 16), date(2026, 11, 20)) == []
+
+
+def test_week_quotes_compare_friday_closes_and_keep_the_note(tmp_path):
+    days = {
+        "2026-12-04": {
+            "morning": {"markets": [{"name": "S&P 500", "value": "100", "change": "+0.1%"}, {"name": "US 10Y", "value": "5.09%", "change": "+0.03"}]},
+            "daily": None,
+        },
+        "2026-12-11": {
+            "morning": {"markets": [{"name": "S&P 500", "value": "90", "change": "-1%"}, {"name": "US 10Y", "value": "4.91%", "change": "-0.04"}]},
+            "daily": {"quotes": [{"name": "Bitcoin", "value": "$110", "change": "+1%"}]},
+        },
+    }
+    quotes = week_quotes(days, date(2026, 12, 7), date(2026, 12, 11), {"Bitcoin": "100"})
+    assert quotes[0] == {"name": "S&P 500", "value": "90", "change": "-10.0%"}
+    assert quotes[1] == {"name": "US 10Y", "value": "4.91%", "change": "-0.18"}
+    assert quotes[2] == {"name": "Bitcoin", "value": "$110", "change": "+10.0%"}
+    noted = tmp_path / "data" / "notes" / "weeks"
+    noted.mkdir(parents=True)
+    (noted / "2026-12-11.json").write_text(
+        '{"lead":"나스닥 급락","base":{"Bitcoin":"100"},"moves":[{"name":"나스닥","quote":"S&P 500","line":"조사가 밀었다.","hits":[{"date":"2026-12-11","series":"오전","headline":"엔비디아"}]}]}',
+        encoding="utf-8",
+    )
+    week = week_windows(days, ["2026-12-11"], root=tmp_path)["2026-12-11"]
+    assert week["lead"] == "나스닥 급락"
+    assert week["moves"][0]["change"] == "-10.0%"
+    assert week["moves"][0]["hits"][0]["headline"] == "엔비디아"

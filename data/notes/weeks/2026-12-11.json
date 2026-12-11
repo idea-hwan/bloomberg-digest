@@ -1,0 +1,52 @@
+{
+  "lead": "나스닥 급락, AI 투자 균열",
+  "base": {
+    "Nikkei": "59,944.73",
+    "CSI 300": "4,005.79",
+    "Bitcoin": "45500",
+    "PAXG": "3754.38"
+  },
+  "moves": [
+    {
+      "name": "나스닥",
+      "quote": "Nasdaq 100",
+      "line": "AI 데이터센터 투자 균열과 엔비디아 조사가 나스닥을 이번 주 가장 크게 밀었다. 닛케이와 코스피도 같이 내렸다.",
+      "hits": [
+        {"date": "2026-12-07", "series": "오전", "headline": "엔비디아 첩첩산중...공시 지연·내부조사 확대"},
+        {"date": "2026-12-08", "series": "오전", "headline": "엔비디아, 10-Q 지연·황 조사 확대...이사회 피소"},
+        {"date": "2026-12-10", "series": "오전", "headline": "AI 리스크 확산…금융권 수장들 대응책 고심"},
+        {"date": "2026-12-11", "series": "오전", "headline": "AI 데이터센터 투자 균열 확산"},
+        {"date": "2026-12-11", "series": "오전", "headline": "엔비디아, AI칩 밀반출 방지책에도 주가 급락"},
+        {"date": "2026-12-11", "series": "스터프", "headline": "Nvidia filed its 10-Q"}
+      ]
+    },
+    {
+      "name": "금리",
+      "quote": "US 10Y",
+      "line": "연준은 25bp를 올렸고, 10년물은 5.09%에서 4.91%로 내려왔다.",
+      "hits": [
+        {"date": "2026-12-07", "series": "오전", "headline": "美고용 쇼크…연준 추가 인상 전망에 변수"},
+        {"date": "2026-12-08", "series": "오전", "headline": "모간스탠리, 듀레이션 확대…에버리 ‘마지막 인상’"},
+        {"date": "2026-12-09", "series": "오전", "headline": "美 경기둔화 우려에 10년물 매수 권고"},
+        {"date": "2026-12-09", "series": "오후", "headline": "The Fed debate"},
+        {"date": "2026-12-10", "series": "오전", "headline": "연준, 25bp 인상…내년 50bp 추가, 8명은 75bp 전망"},
+        {"date": "2026-12-10", "series": "아더스", "headline": "The Fed hawks take flight in unison"},
+        {"date": "2026-12-11", "series": "오전", "headline": "美 CPI 하락에도 물가압력 여전"},
+        {"date": "2026-12-11", "series": "오전", "headline": "UBS ‘내년 1·3월 추가인상’...스왑시장 100bp까지"}
+      ]
+    },
+    {
+      "name": "비트코인",
+      "quote": "Bitcoin",
+      "line": "암호 보안 우려가 헤드라인을 채웠다. 종가는 지난 금요일보다 올랐다.",
+      "hits": [
+        {"date": "2026-12-07", "series": "오전", "headline": "비트코인 폭락…앤트로픽·오픈AI 암호체계 전환 가속"},
+        {"date": "2026-12-08", "series": "오전", "headline": "스트래티지, 비트코인 추가 매수…미실현 손실 눈덩이"},
+        {"date": "2026-12-09", "series": "오전", "headline": "AI 암호해독 규제 촉구...앤트로픽은 사용 차단"},
+        {"date": "2026-12-09", "series": "오전", "headline": "이전과 다른 비트코인 폭락…월가 보안체계 개편"},
+        {"date": "2026-12-09", "series": "오후", "headline": "Crypto crash, by the numbers"},
+        {"date": "2026-12-11", "series": "크립토", "headline": "Immutable dilemma"}
+      ]
+    }
+  ]
+}

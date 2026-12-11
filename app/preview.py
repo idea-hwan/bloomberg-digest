@@ -650,17 +650,120 @@ def issues_for(days: dict[str, dict], start: date, end: date) -> list[dict]:
     return found[:TOPIC_LIMIT]
 
 
-def week_windows(days: dict[str, dict], ends: list[str]) -> dict[str, dict]:
-    """One Mon–Fri week per clicked day. The weekend reads that finished week."""
+WEEK_QUOTE_ORDER = (
+    "S&P 500",
+    "Nasdaq 100",
+    "KOSPI",
+    "Nikkei",
+    "CSI 300",
+    "US 10Y",
+    "USD/KRW",
+    "Bloomberg Dollar",
+    "Brent",
+    "PAXG",
+    "Bitcoin",
+)
+
+
+def _quote_levels(day: dict | None) -> dict[str, str]:
+    levels: dict[str, str] = {}
+    for row in ((day or {}).get("morning") or {}).get("markets") or []:
+        name = market_label(row.get("name") or "")
+        if name and row.get("value"):
+            levels[name] = row["value"]
+    extra = ((day or {}).get("daily") or {}).get("quotes") or (day or {}).get("quotes") or []
+    for row in extra:
+        if row.get("name") and row.get("value"):
+            levels[row["name"]] = row["value"]
+    return levels
+
+
+def _parse_level(value: str) -> float | None:
+    cleaned = str(value or "").replace("₩", "").replace("$", "").replace("%", "").replace(",", "").strip()
+    try:
+        return float(cleaned)
+    except ValueError:
+        return None
+
+
+def _week_change(name: str, old: str, new: str) -> str:
+    start = _parse_level(old)
+    end = _parse_level(new)
+    if start is None or end is None or start == 0:
+        return ""
+    if name == "US 10Y":
+        return f"{end - start:+.2f}"
+    return f"{(end - start) / start * 100:+.1f}%"
+
+
+def week_quotes(days: dict[str, dict], monday: date, friday: date, base: dict | None = None) -> list[dict]:
+    """Friday close against the previous Friday. A note can replace a missing baseline."""
+    start = _quote_levels(days.get((monday - timedelta(days=3)).isoformat()))
+    for name, value in (base or {}).items():
+        if value:
+            start[name] = value
+    end: dict[str, str] = {}
+    current = monday
+    while current <= friday:
+        end.update(_quote_levels(days.get(current.isoformat())))
+        current += timedelta(days=1)
+    rows = []
+    for name in WEEK_QUOTE_ORDER:
+        if name not in start or name not in end:
+            continue
+        rows.append({"name": name, "value": end[name], "change": _week_change(name, start[name], end[name])})
+    return rows
+
+
+def load_week_note(root: Path, friday: str) -> dict:
+    path = root / "data" / "notes" / "weeks" / f"{friday}.json"
+    if not friday or not path.is_file():
+        return {}
+    try:
+        data = json.loads(path.read_text(encoding="utf-8"))
+    except (OSError, json.JSONDecodeError):
+        return {}
+    return data if isinstance(data, dict) else {}
+
+
+def _week_moves(note: dict, quotes: list[dict]) -> list[dict]:
+    by_name = {row["name"]: row for row in quotes}
+    moves = []
+    for move in note.get("moves") or []:
+        quote = by_name.get(move.get("quote") or "")
+        moves.append(
+            {
+                "name": move.get("name") or (quote or {}).get("name") or "",
+                "change": (quote or {}).get("change") or "",
+                "line": move.get("line") or "",
+                "hits": move.get("hits") or [],
+            }
+        )
+    return moves
+
+
+def week_windows(days: dict[str, dict], ends: list[str], root: Path | None = None) -> dict[str, dict]:
+    """One Mon–Fri week per clicked day. A noted week adds the tape and the stories."""
+    root = ROOT if root is None else root
     windows = {}
     for day_key in ends:
         monday, friday, span = weekday_week(date.fromisoformat(day_key))
-        windows[day_key] = {
+        note = load_week_note(root, friday.isoformat())
+        quotes = week_quotes(days, monday, friday, note.get("base"))
+        window = {
             "start": monday.isoformat(),
             "end": friday.isoformat(),
             "span": span,
             "issues": issues_for(days, monday, friday),
         }
+        if quotes:
+            window["quotes"] = quotes
+        if note.get("lead"):
+            window["lead"] = note["lead"]
+        moves = _week_moves(note, quotes)
+        if moves:
+            window["moves"] = moves
+        windows[day_key] = window
     return windows
 
 
@@ -673,11 +776,11 @@ def build_payload(today: date | None = None) -> dict:
     window_end = min(today, latest)
     dates = recent_dates(sorted(days, reverse=True), window_end)
     shown = {day: days[day] for day in dates}
-    friday = review_friday(today).isoformat()
-    ends = list(dict.fromkeys([*dates, friday]))
+    _monday, friday, _span = weekday_week(today)
+    ends = list(dict.fromkeys([*dates, friday.isoformat()]))
     return {
         "today": today.isoformat(),
-        "week": friday,
+        "week": friday.isoformat(),
         "dates": dates,
         "days": shown,
         "weeks": week_windows(days, ends),
