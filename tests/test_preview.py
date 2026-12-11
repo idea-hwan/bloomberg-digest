@@ -1,6 +1,6 @@
 from datetime import date, timedelta
 
-from app.preview import column_view, commentary_summary, daily_view, first_sentence, issues_for, market_label, morning_view, narrative_for, recent_dates, review_friday, summarize, themes_for, week_windows
+from app.preview import _apply_quote_notes, column_view, commentary_summary, daily_view, first_sentence, issues_for, load_quote_notes, market_label, merge_quotes, morning_view, narrative_for, recent_dates, review_friday, summarize, themes_for, week_windows
 
 def test_column_view_keeps_titled_sections(tmp_path):
     assert column_view({"title": "Alpha Never Sleeps", "sections": []}, root=tmp_path) is None
@@ -158,6 +158,47 @@ def test_new_layout_starts_on_oct_23_and_keeps_older_days():
     assert current["five"] == ["One.", "Two."]
     assert current["commentary"][0]["heading"] == "Election scenarios"
     assert current["commentary"][0]["summary"] == "essay"
+    quoted = daily_view(
+        {
+            "date": "2026-12-10",
+            "headline": "Warsh warning",
+            "sections": sections,
+            "quotes": [{"name": "Bitcoin", "value": "$47,802.08", "change": "-4.4%"}],
+        }
+    )
+    assert quoted["quotes"] == [{"name": "Bitcoin", "value": "$47,802.08", "change": "-4.4%"}]
+
+
+def test_quote_notes_fill_gaps_and_keep_the_letter_print(tmp_path):
+    letter = [{"name": "Bitcoin", "value": "$47,802.08", "change": "-4.4%"}]
+    noted = tmp_path / "data" / "notes" / "quotes"
+    noted.mkdir(parents=True)
+    (noted / "2026-12-10.json").write_text(
+        '{"quotes":['
+        '{"name":"KOSPI","value":"5,351.09","change":"+1.7%"},'
+        '{"name":"Bitcoin","value":"$1","change":"+9%"},'
+        '{"name":"Gold","value":"$3,804.40","change":"+0.1%"}'
+        "]}",
+        encoding="utf-8",
+    )
+    (noted / "2026-12-11.json").write_text(
+        '{"quotes":[{"name":"Bitcoin","value":"$46,906.14","change":"-1.9%"}]}',
+        encoding="utf-8",
+    )
+    filled = load_quote_notes(tmp_path, "2026-12-10")
+    assert merge_quotes(letter, filled) == [
+        {"name": "KOSPI", "value": "5,351.09", "change": "+1.7%"},
+        {"name": "Bitcoin", "value": "$47,802.08", "change": "-4.4%"},
+        {"name": "Gold", "value": "$3,804.40", "change": "+0.1%"},
+    ]
+    days = {
+        "2026-12-10": {"daily": {"quotes": letter}},
+        "2026-12-11": {"daily": None},
+    }
+    _apply_quote_notes(days, tmp_path)
+    assert [row["name"] for row in days["2026-12-10"]["daily"]["quotes"]] == ["KOSPI", "Bitcoin", "Gold"]
+    assert days["2026-12-10"]["daily"]["quotes"][1]["value"] == "$47,802.08"
+    assert days["2026-12-11"]["quotes"] == [{"name": "Bitcoin", "value": "$46,906.14", "change": "-1.9%"}]
 
 
 def test_latest_daily_keeps_the_full_commentary_and_a_chart_note(tmp_path):

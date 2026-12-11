@@ -82,6 +82,46 @@ def summarize(body: str) -> str:
     return paragraphs[0] if paragraphs else ""
 
 
+QUOTE_NAMES = ("KOSPI", "Nikkei", "CSI 300", "Bitcoin", "Gold")
+
+
+def load_quote_notes(root: Path, day: str) -> list[dict]:
+    path = root / "data" / "notes" / "quotes" / f"{day}.json"
+    if not day or not path.is_file():
+        return []
+    try:
+        data = json.loads(path.read_text(encoding="utf-8"))
+    except (OSError, json.JSONDecodeError):
+        return []
+    return [row for row in data.get("quotes") or [] if row.get("name")]
+
+
+def merge_quotes(found: list[dict], noted: list[dict]) -> list[dict]:
+    """Letter prints win. Notes fill the names the letter left out, in card order."""
+    by_name: dict[str, dict] = {}
+    for row in noted:
+        name = row.get("name")
+        if name:
+            by_name[name] = {"name": name, "value": row.get("value") or "", "change": row.get("change") or ""}
+    for row in found:
+        name = row.get("name")
+        if name:
+            by_name[name] = {"name": name, "value": row.get("value") or "", "change": row.get("change") or ""}
+    return [by_name[name] for name in QUOTE_NAMES if name in by_name]
+
+
+def _apply_quote_notes(days: dict[str, dict], root: Path) -> None:
+    for day_key, day in days.items():
+        found = ((day.get("daily") or {}).get("quotes")) or []
+        merged = merge_quotes(found, load_quote_notes(root, day_key))
+        if not merged:
+            continue
+        if day.get("daily") is not None:
+            day["daily"]["quotes"] = merged
+        else:
+            day["quotes"] = merged
+
+
 def load_markets_notes(root: Path, day: str) -> dict[str, list[str]]:
     path = root / "data" / "notes" / "markets_daily" / f"{day}.json"
     if not day or not path.is_file():
@@ -119,6 +159,8 @@ def daily_view(row: dict, root: Path | None = None) -> dict:
         else:
             notes.append({"heading": heading, "summary": commentary_summary(section.get("body") or "")})
     view = {"headline": row.get("headline") or "", "sections": [note["heading"] for note in notes]}
+    if row.get("quotes"):
+        view["quotes"] = row["quotes"]
     if not day or date.fromisoformat(day) < LAYOUT_FROM:
         return view
     five_body = next(
@@ -159,6 +201,7 @@ def _load_days() -> dict[str, dict]:
             column = column_view(row, series="crypto")
             if column:
                 day["crypto"] = column
+    _apply_quote_notes(days, ROOT)
     return days
 
 

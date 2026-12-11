@@ -601,7 +601,7 @@
       const line = (morning && morning.line) || "";
       dekEl.hidden = !line;
       dekEl.textContent = line;
-      const markets = (morning && morning.markets) || [];
+      const markets = [...((morning && morning.markets) || []), ...((daily && daily.quotes) || day.quotes || [])];
       marketsEl.innerHTML = markets.map((row) => `
         <article class="market">
           <div class="name">${row.name}</div>

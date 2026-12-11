@@ -1,0 +1,7 @@
+{
+  "quotes": [
+    {"name": "Nikkei", "value": "60,012.33", "change": "+0.7%"},
+    {"name": "CSI 300", "value": "4,013.84", "change": "+0.5%"},
+    {"name": "Gold", "value": "$3,807.90", "change": "+0.6%"}
+  ]
+}

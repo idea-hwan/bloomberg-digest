@@ -425,6 +425,41 @@ def parse_morning5(raw: dict) -> dict:
     return parsed
 
 
+SNAPSHOT_QUOTES = (
+    (("South Korea Kospi Index", "Korea's Kospi Index"), "KOSPI"),
+    (("Nikkei 225",), "Nikkei"),
+    (("China CSI 300 Index",), "CSI 300"),
+    (("Bitcoin",), "Bitcoin"),
+    (("Spot gold",), "Gold"),
+)
+
+
+def _snapshot_quotes(text: str) -> list[dict]:
+    flat = re.sub(r"\s+", " ", text or "")
+    match = re.search(r"Market Snapshot\s*(.+?)\s*Market data as of", flat, flags=re.I)
+    if not match:
+        return []
+    snap = match.group(1)
+    found = []
+    for names, label in SNAPSHOT_QUOTES:
+        for name in names:
+            hit = re.search(
+                rf"{re.escape(name)}\s+(\$?[\d,]+(?:\.\d+)?)\s+([+\-−][\d.]+%?)",
+                snap,
+            )
+            if not hit:
+                continue
+            found.append(
+                {
+                    "name": label,
+                    "value": hit.group(1),
+                    "change": hit.group(2).replace("−", "-"),
+                }
+            )
+            break
+    return found
+
+
 def _parse_markets_html(raw: dict) -> dict | None:
     from bs4 import BeautifulSoup
 
@@ -445,6 +480,9 @@ def _parse_markets_html(raw: dict) -> dict | None:
             "body_parsed": bool(sections),
         }
     )
+    quotes = _snapshot_quotes(soup.get_text(" ", strip=True))
+    if quotes:
+        parsed["quotes"] = quotes
     return parsed
 
 

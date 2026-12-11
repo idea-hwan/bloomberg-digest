@@ -106,6 +106,32 @@ def test_markets_daily_subject_and_sections():
     assert parsed["body_parsed"] is True
 
 
+def test_markets_daily_keeps_five_snapshot_quotes():
+    parsed = parse_raw(
+        _raw(
+            series="markets_daily",
+            subject="Markets Daily: Warsh warning",
+            html="""
+            <html><body>
+            <p>Market Snapshot S&amp;P 500 futures 7,219.50 -0.6% Stoxx Europe 600 Index 651.68 -0.7%
+            Korea's Kospi Index 5,223.94 -0.3% Nikkei 225 59,814.04 +0.8%
+            China CSI 300 Index 4,101.34 +2.3% Bitcoin $47,802.08 -4.4% Spot gold $3,648.84 -2.3%
+            US 10-year Treasury yield 4.95% -0.00 Market data as of 05:54 AM ET.</p>
+            <h3>Five things you need to know</h3>
+            <p>Stocks fell.</p>
+            </body></html>
+            """,
+        )
+    )
+    assert parsed["quotes"] == [
+        {"name": "KOSPI", "value": "5,223.94", "change": "-0.3%"},
+        {"name": "Nikkei", "value": "59,814.04", "change": "+0.8%"},
+        {"name": "CSI 300", "value": "4,101.34", "change": "+2.3%"},
+        {"name": "Bitcoin", "value": "$47,802.08", "change": "-4.4%"},
+        {"name": "Gold", "value": "$3,648.84", "change": "-2.3%"},
+    ]
+
+
 MORNING_MAIL = """
 <html><body>
 <p>블룸버그 뉴스 한글팀은 평일 오전 7시 30분, 하루를 시작하기 전에 꼭 알아야 할 글로벌 뉴스 5가지를 엄선해 전해드립니다. 한글 뉴스레터는 무료로 제공되며, 여기 로 들어가서 이메일 주소를 입력해 구독하실 수 있습니다. 뉴욕증시는 크게 하락했다.</p>
