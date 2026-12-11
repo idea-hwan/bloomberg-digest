@@ -7,7 +7,7 @@
     source .venv/bin/activate
     caffeinate -i python automation/scheduler_ingest.py
 
-매일 KST 08:00, 20:00에 최근 3일 메일을 저장하고 페이지를 올린다.
+매일 KST 09:00, 12:00, 15:00, 18:00, 21:00에 최근 3일 메일을 저장하고 페이지를 올린다.
 메일이 늦으면 그날 업데이트가 늦어질 뿐, 다음 날 아침으로 넘어가지 않는다.
 Ctrl+C로 종료.
 """
@@ -26,7 +26,7 @@ ROOT = Path(__file__).resolve().parent.parent
 LOG_FILE = ROOT / "automation" / "logs" / "scheduler.log"
 PAGE = "docs/index.html"
 KST = ZoneInfo("Asia/Seoul")
-RUN_HOURS = (8, 20)
+RUN_HOURS = (9, 12, 15, 18, 21)
 CHECK_INTERVAL_SEC = 20
 
 
@@ -89,7 +89,7 @@ def publish_page() -> None:
 
 
 def main() -> None:
-    log("스케줄러 시작 — 매일 KST 08:00, 20:00 수집 후 페이지를 올립니다. Ctrl+C로 종료.")
+    log("스케줄러 시작 — 매일 KST 09:00, 12:00, 15:00, 18:00, 21:00 수집 후 페이지를 올립니다. Ctrl+C로 종료.")
     last_run: tuple[object, int] | None = None
     try:
         while True:
