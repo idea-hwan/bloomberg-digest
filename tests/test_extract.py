@@ -256,6 +256,32 @@ def test_money_stuff_keeps_sections_and_title():
     assert parsed["body_parsed"] is True
 
 
+def test_money_stuff_keeps_quoted_paragraphs():
+    parsed = parse_raw(
+        _raw(
+            series="money_stuff",
+            subject="Money Stuff: You Can Text About Work Now",
+            html="""
+            <html><body>
+            <h3>Inter-office memoranda</h3>
+            <p>Levine sets up the quote.</p>
+            <blockquote>
+              <p>Finance, ultimately, depends on trust.</p>
+              <p>Keep the written record.</p>
+            </blockquote>
+            <p>He goes on.</p>
+            </body></html>
+            """,
+        )
+    )
+    assert parsed["sections"][0]["body"] == (
+        "Levine sets up the quote.\n\n"
+        "Finance, ultimately, depends on trust.\n\n"
+        "Keep the written record.\n\n"
+        "He goes on."
+    )
+
+
 def test_things_happen_puts_each_item_on_its_own_line():
     parsed = parse_raw(
         _raw(

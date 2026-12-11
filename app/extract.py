@@ -246,9 +246,7 @@ def _is_chart(img) -> bool:
 
 
 def _section_chunks(heading, *, quotes: bool = False, charts: bool = False) -> tuple[list[str], list[dict]]:
-    names = ["p", "li", "h3"]
-    if quotes:
-        names.append("blockquote")
+    names = ["p", "li", "blockquote", "h3"]
     if charts:
         names.append("img")
     chunks: list[str] = []
@@ -262,7 +260,10 @@ def _section_chunks(heading, *, quotes: bool = False, charts: bool = False) -> t
             if _is_chart(node):
                 figures.append({"after": len(chunks) - 1})
             continue
-        if node.name != "blockquote" and node.find_parent("blockquote"):
+        parent_quote = node.find_parent("blockquote")
+        if node.name == "blockquote" and node.find(["p", "li"]):
+            continue
+        if parent_quote is not None and not parent_quote.find(["p", "li"]):
             continue
         text = squash(node.get_text(" ", strip=True))
         if not text or (chunks and chunks[-1] == text):
