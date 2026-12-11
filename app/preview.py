@@ -2,10 +2,19 @@ from __future__ import annotations
 
 import json
 import re
-from datetime import date, datetime, timedelta
+import urllib.parse
+import urllib.request
+from datetime import date, datetime, time, timedelta
 from pathlib import Path
+from zoneinfo import ZoneInfo
 
 from app.paths import ROOT
+
+KST = ZoneInfo("Asia/Seoul")
+ET = ZoneInfo("America/New_York")
+SATURDAY_CLOSE_AT = time(9, 0)
+YAHOO_FRIDAY_CLOSES = {"S&P 500": "^GSPC", "Nasdaq 100": "^NDX"}
+BINANCE_FRIDAY_CLOSES = {"Bitcoin": "BTCUSDT", "PAXG": "PAXGUSDT"}
 
 DAILY_SKIP = (
     "five things you need to know",
@@ -696,22 +705,108 @@ def _week_change(name: str, old: str, new: str) -> str:
     return f"{(end - start) / start * 100:+.1f}%"
 
 
-def week_quotes(days: dict[str, dict], monday: date, friday: date, base: dict | None = None) -> list[dict]:
-    """Friday close against the previous Friday. A note can replace a missing baseline."""
+def closes_ready(friday: date, now: datetime) -> bool:
+    """Nasdaq, bitcoin, and gold closes are all in by 09:00 KST Saturday."""
+    ready = datetime.combine(friday + timedelta(days=1), SATURDAY_CLOSE_AT, tzinfo=KST)
+    current = now.astimezone(KST) if now.tzinfo else now.replace(tzinfo=KST)
+    return current >= ready
+
+
+def _comma_price(value: float) -> str:
+    return f"{value:,.2f}"
+
+
+def _dollar_price(value: float) -> str:
+    return f"${value:,.2f}"
+
+
+def _yahoo_friday_closes(friday: date) -> dict[str, str]:
+    start = int(datetime(friday.year, friday.month, friday.day, tzinfo=ZoneInfo("UTC")).timestamp()) - 86400
+    found: dict[str, str] = {}
+    for name, symbol in YAHOO_FRIDAY_CLOSES.items():
+        url = (
+            "https://query1.finance.yahoo.com/v8/finance/chart/"
+            f"{urllib.parse.quote(symbol)}?period1={start}&period2={start + 3 * 86400}&interval=1d"
+        )
+        request = urllib.request.Request(url, headers={"User-Agent": "Mozilla/5.0"})
+        try:
+            with urllib.request.urlopen(request, timeout=20) as response:
+                payload = json.loads(response.read().decode())
+        except (OSError, json.JSONDecodeError, ValueError):
+            continue
+        result = ((payload.get("chart") or {}).get("result") or [None])[0] or {}
+        stamps = result.get("timestamp") or []
+        closes = ((result.get("indicators") or {}).get("quote") or [{}])[0].get("close") or []
+        for stamp, close in zip(stamps, closes):
+            if close is None:
+                continue
+            if datetime.fromtimestamp(stamp, ET).date() != friday:
+                continue
+            found[name] = _comma_price(float(close))
+    return found
+
+
+def _binance_friday_closes(friday: date, now: datetime) -> dict[str, str]:
+    start = int(datetime(friday.year, friday.month, friday.day, tzinfo=ZoneInfo("UTC")).timestamp() * 1000)
+    found: dict[str, str] = {}
+    current = now.astimezone(ZoneInfo("UTC"))
+    for name, symbol in BINANCE_FRIDAY_CLOSES.items():
+        url = (
+            "https://api.binance.com/api/v3/klines"
+            f"?symbol={symbol}&interval=1d&startTime={start}&endTime={start + 2 * 86400 * 1000}&limit=3"
+        )
+        request = urllib.request.Request(url, headers={"User-Agent": "Mozilla/5.0"})
+        try:
+            with urllib.request.urlopen(request, timeout=20) as response:
+                rows = json.loads(response.read().decode())
+        except (OSError, json.JSONDecodeError, ValueError):
+            continue
+        for row in rows:
+            opened = datetime.fromtimestamp(row[0] / 1000, ZoneInfo("UTC")).date()
+            closed = datetime.fromtimestamp(row[6] / 1000, ZoneInfo("UTC"))
+            if opened != friday or closed > current:
+                continue
+            found[name] = _dollar_price(float(row[4]))
+    return found
+
+
+def official_friday_closes(friday: date, now: datetime | None = None) -> dict[str, str]:
+    """Saturday-morning closes. Empty until 09:00 KST, when bitcoin and gold join Nasdaq."""
+    current = now or datetime.now(KST)
+    if not closes_ready(friday, current):
+        return {}
+    found = _yahoo_friday_closes(friday)
+    found.update(_binance_friday_closes(friday, current))
+    return found
+
+
+def week_quotes(
+    days: dict[str, dict],
+    monday: date,
+    friday: date,
+    base: dict | None = None,
+    end: dict | None = None,
+) -> list[dict]:
+    """Friday close against the previous Friday. Later closes replace the letter print."""
     start = _quote_levels(days.get((monday - timedelta(days=3)).isoformat()))
     for name, value in (base or {}).items():
         if value:
             start[name] = value
-    end: dict[str, str] = {}
+    end_levels: dict[str, str] = {}
     current = monday
     while current <= friday:
-        end.update(_quote_levels(days.get(current.isoformat())))
+        end_levels.update(_quote_levels(days.get(current.isoformat())))
         current += timedelta(days=1)
+    for name, value in (end or {}).items():
+        if value:
+            end_levels[name] = value
     rows = []
     for name in WEEK_QUOTE_ORDER:
-        if name not in start or name not in end:
+        if name not in start or name not in end_levels:
             continue
-        rows.append({"name": name, "value": end[name], "change": _week_change(name, start[name], end[name])})
+        rows.append(
+            {"name": name, "value": end_levels[name], "change": _week_change(name, start[name], end_levels[name])}
+        )
     return rows
 
 
@@ -742,26 +837,38 @@ def _week_moves(note: dict, quotes: list[dict]) -> list[dict]:
     return moves
 
 
-def week_windows(days: dict[str, dict], ends: list[str], root: Path | None = None) -> dict[str, dict]:
+def week_windows(
+    days: dict[str, dict],
+    ends: list[str],
+    root: Path | None = None,
+    close_for=None,
+) -> dict[str, dict]:
     """One Mon–Fri week per clicked day. A noted week adds the tape and the stories."""
     root = ROOT if root is None else root
+    close_for = close_for or (lambda _friday: {})
     windows = {}
     for day_key in ends:
         monday, friday, span = weekday_week(date.fromisoformat(day_key))
         note = load_week_note(root, friday.isoformat())
-        quotes = week_quotes(days, monday, friday, note.get("base"))
+        noted = bool(note.get("lead") or note.get("moves"))
+        base = dict(note.get("base") or {})
+        end_closes: dict = {}
+        if noted:
+            base.update(close_for(monday - timedelta(days=3)) or {})
+            end_closes = close_for(friday) or {}
+        quotes = week_quotes(days, monday, friday, base, end_closes)
         window = {
             "start": monday.isoformat(),
             "end": friday.isoformat(),
             "span": span,
             "issues": issues_for(days, monday, friday),
         }
-        if quotes:
+        if noted and quotes:
             window["quotes"] = quotes
         if note.get("lead"):
             window["lead"] = note["lead"]
         moves = _week_moves(note, quotes)
-        if moves:
+        if noted and moves:
             window["moves"] = moves
         windows[day_key] = window
     return windows
@@ -776,14 +883,19 @@ def build_payload(today: date | None = None) -> dict:
     window_end = min(today, latest)
     dates = recent_dates(sorted(days, reverse=True), window_end)
     shown = {day: days[day] for day in dates}
-    _monday, friday, _span = weekday_week(today)
+    friday = review_friday(today)
     ends = list(dict.fromkeys([*dates, friday.isoformat()]))
+    now = datetime.now(KST)
+
+    def close_for(day: date) -> dict[str, str]:
+        return official_friday_closes(day, now)
+
     return {
         "today": today.isoformat(),
         "week": friday.isoformat(),
         "dates": dates,
         "days": shown,
-        "weeks": week_windows(days, ends),
+        "weeks": week_windows(days, ends, close_for=close_for),
     }
 
 

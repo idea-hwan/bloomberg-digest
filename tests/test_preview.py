@@ -1,6 +1,7 @@
-from datetime import date, timedelta
+from datetime import date, datetime, timedelta
+from zoneinfo import ZoneInfo
 
-from app.preview import _apply_quote_notes, column_view, commentary_summary, daily_view, first_sentence, issues_for, load_quote_notes, market_label, merge_quotes, morning_view, narrative_for, recent_dates, review_friday, summarize, themes_for, week_quotes, week_windows
+from app.preview import _apply_quote_notes, closes_ready, column_view, commentary_summary, daily_view, first_sentence, issues_for, load_quote_notes, market_label, merge_quotes, morning_view, narrative_for, recent_dates, review_friday, summarize, themes_for, week_quotes, week_windows
 
 def test_column_view_keeps_titled_sections(tmp_path):
     assert column_view({"title": "Alpha Never Sleeps", "sections": []}, root=tmp_path) is None
@@ -357,3 +358,18 @@ def test_week_quotes_compare_friday_closes_and_keep_the_note(tmp_path):
     assert week["lead"] == "나스닥 급락"
     assert week["moves"][0]["change"] == "-10.0%"
     assert week["moves"][0]["hits"][0]["headline"] == "엔비디아"
+    updated = week_quotes(
+        days,
+        date(2026, 12, 7),
+        date(2026, 12, 11),
+        {"Bitcoin": "100"},
+        {"Nasdaq 100": "80", "S&P 500": "70"},
+    )
+    assert updated[0] == {"name": "S&P 500", "value": "70", "change": "-30.0%"}
+
+
+def test_weekly_closes_wait_until_saturday_morning():
+    friday = date(2026, 12, 11)
+    kst = ZoneInfo("Asia/Seoul")
+    assert not closes_ready(friday, datetime(2026, 12, 12, 8, 59, tzinfo=kst))
+    assert closes_ready(friday, datetime(2026, 12, 12, 9, 0, tzinfo=kst))
