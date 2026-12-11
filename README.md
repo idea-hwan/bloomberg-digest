@@ -1,11 +1,12 @@
 # bloomberg-digest
 
-`bloomberg` 라벨 안에서 고른 레터만 매일 JSON으로 남깁니다. 지금은 네 시리즈입니다.
+`bloomberg` 라벨 안에서 고른 레터만 매일 JSON으로 남깁니다. 지금은 다섯 시리즈입니다.
 
 - 오늘 아침 꼭 알아야 할 5가지
 - Markets Daily
 - Money Stuff (맷 라빈 칼럼. 같은 이름의 팟캐스트는 빼둡니다)
 - John Authers (오피니언. 차트 파일은 올리지 않고, 인용문과 차트 설명을 글에 붙입니다)
+- Crypto Issue (Bloomberg Crypto. 차트 파일은 올리지 않고, TV 안내와 푸터는 빼둡니다)
 
 시리즈를 늘리려면 `config/series.json`에 항목을 추가합니다. 전용 파서가 없는 id는 제목과 본문만 저장합니다.
 

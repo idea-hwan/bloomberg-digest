@@ -266,8 +266,8 @@
       border-radius: 10px;
     }
     #commentary .fold[aria-expanded="true"] + .summary { display: block; }
-    #column li, #authers li { display: block; padding: 0; }
-    #column .fold, #authers .fold {
+    #column li, #authers li, #crypto li { display: block; padding: 0; }
+    #column .fold, #authers .fold, #crypto .fold {
       display: block;
       width: 100%;
       padding: 11px 0;
@@ -275,28 +275,29 @@
       font-size: 17px;
       letter-spacing: -0.02em;
     }
-    #column .summary, #authers .summary {
+    #column .summary, #authers .summary, #crypto .summary {
       display: none;
       margin: 0 0 14px;
       font-size: 17px;
       line-height: 1.6;
     }
-    #column .gloss, #authers .gloss {
+    #column .gloss, #authers .gloss, #crypto .gloss {
       margin: 0 0 14px;
       padding: 10px 14px;
       background: var(--chip);
       border-radius: 10px;
       line-height: 1.55;
     }
-    #column .summary p, #authers .summary p { margin: 0 0 22px; }
-    #authers .summary p.figure {
+    #column .summary p, #authers .summary p, #crypto .summary p { margin: 0 0 22px; }
+    #authers .summary p.figure, #crypto .summary p.figure {
       padding: 10px 14px;
       background: var(--chip);
       border-radius: 10px;
     }
-    #column .summary br, #authers .summary br { display: block; margin-top: 10px; }
+    #column .summary br, #authers .summary br, #crypto .summary br { display: block; margin-top: 10px; }
     #column .fold[aria-expanded="true"] ~ .summary,
-    #authers .fold[aria-expanded="true"] ~ .summary { display: block; }
+    #authers .fold[aria-expanded="true"] ~ .summary,
+    #crypto .fold[aria-expanded="true"] ~ .summary { display: block; }
     .stories li.note { display: block; }
     ol li, .stories li {
       display: grid;
@@ -397,7 +398,7 @@
       .market .value span { display: block; margin-top: 2px; font-size: 13px; }
       .market strong { font-size: 17px; }
       ol li, .stories li { font-size: 16px; padding: 13px 0; }
-      #morning .fold, #morning .summary, #commentary .fold, #commentary .summary, #column .fold, #column .gloss, #column .summary, #authers .fold, #authers .gloss, #authers .summary, .narrative { font-size: 16px; }
+      #morning .fold, #morning .summary, #commentary .fold, #commentary .summary, #column .fold, #column .gloss, #column .summary, #authers .fold, #authers .gloss, #authers .summary, #crypto .fold, #crypto .gloss, #crypto .summary, .narrative { font-size: 16px; }
       .expand { min-height: 44px; }
       .board {
         grid-template-columns: repeat(5, 120px);
@@ -424,6 +425,7 @@
       <button type="button" id="tab-themes" aria-selected="false">Weekly</button>
       <button type="button" id="tab-column" aria-selected="false">Money Stuff</button>
       <button type="button" id="tab-authers" aria-selected="false">Authers</button>
+      <button type="button" id="tab-crypto" aria-selected="false">Crypto Issue</button>
     </nav>
   </header>
   <main>
@@ -477,6 +479,15 @@
       </div>
       <ul class="stories" id="authers"></ul>
     </div>
+    <div id="view-crypto" hidden>
+      <div class="dayhead">
+        <div class="cal" id="crypto-dates"></div>
+        <article class="leadbox">
+          <h2 class="hook" id="crypto-title"></h2>
+        </article>
+      </div>
+      <ul class="stories" id="crypto"></ul>
+    </div>
   </main>
   <footer>
     <p>시세와 그날 목록을 보여 줍니다.</p>
@@ -504,14 +515,20 @@
     const authersDatesEl = document.querySelector("#authers-dates");
     const authersTitleEl = document.querySelector("#authers-title");
     const authersEl = document.querySelector("#authers");
+    const cryptoDatesEl = document.querySelector("#crypto-dates");
+    const cryptoTitleEl = document.querySelector("#crypto-title");
+    const cryptoEl = document.querySelector("#crypto");
     const viewDay = document.querySelector("#view-day");
     const viewThemes = document.querySelector("#view-themes");
     const viewColumn = document.querySelector("#view-column");
     const viewAuthers = document.querySelector("#view-authers");
+    const viewCrypto = document.querySelector("#view-crypto");
     const titleEl = document.querySelector("h1");
+    const columnLabels = { column: "Money Stuff", authers: "Authers", crypto: "Crypto Issue" };
     const columnViews = {
       column: { field: "column", datesEl: columnDatesEl, titleEl: columnTitleEl, listEl: columnEl, selected: "" },
       authers: { field: "authers", datesEl: authersDatesEl, titleEl: authersTitleEl, listEl: authersEl, selected: "" },
+      crypto: { field: "crypto", datesEl: cryptoDatesEl, titleEl: cryptoTitleEl, listEl: cryptoEl, selected: "" },
     };
     let selected = DATA.dates.find((day) => DATA.days[day].morning) || DATA.dates[0];
     let weekEnd = DATA.week && DATA.weeks[DATA.week] ? DATA.week : DATA.dates[0];
@@ -661,7 +678,7 @@
     function renderColumn(name) {
       const view = columnViews[name];
       const dates = columnDates(view.field);
-      const empty = name === "authers" ? "이 기간의 Authers가 없습니다." : "이 기간의 Money Stuff가 없습니다.";
+      const empty = `이 기간의 ${columnLabels[name]}가 없습니다.`;
       if (!dates.length) {
         view.datesEl.innerHTML = "";
         view.titleEl.textContent = empty;
@@ -671,7 +688,7 @@
       if (!dates.includes(view.selected)) view.selected = dates[0];
       renderCalendar(view.datesEl, view.selected, "", "", dates);
       const column = DATA.days[view.selected][view.field];
-      view.titleEl.textContent = column.title || (name === "authers" ? "Authers" : "Money Stuff");
+      view.titleEl.textContent = column.title || columnLabels[name];
       view.listEl.innerHTML = (column.sections || []).map((section) => `
         <li>
           <button type="button" class="fold" aria-expanded="false"><span>${esc(section.heading)}</span></button>
@@ -686,13 +703,15 @@
       viewThemes.hidden = name !== "themes";
       viewColumn.hidden = name !== "column";
       viewAuthers.hidden = name !== "authers";
+      viewCrypto.hidden = name !== "crypto";
       document.querySelector("#tab-day").setAttribute("aria-selected", name === "day" ? "true" : "false");
       document.querySelector("#tab-themes").setAttribute("aria-selected", name === "themes" ? "true" : "false");
       document.querySelector("#tab-column").setAttribute("aria-selected", name === "column" ? "true" : "false");
       document.querySelector("#tab-authers").setAttribute("aria-selected", name === "authers" ? "true" : "false");
-      titleEl.textContent = name === "themes" ? "Weekly" : name === "column" ? "Money Stuff" : name === "authers" ? "Authers" : "Daily";
+      document.querySelector("#tab-crypto").setAttribute("aria-selected", name === "crypto" ? "true" : "false");
+      titleEl.textContent = columnLabels[name] || (name === "themes" ? "Weekly" : "Daily");
       if (name === "themes") renderThemes();
-      if (name === "column" || name === "authers") renderColumn(name);
+      if (columnViews[name]) renderColumn(name);
     }
 
     function renderThemes() {
@@ -729,6 +748,7 @@
     commentaryEl.addEventListener("click", toggleFold);
     columnEl.addEventListener("click", toggleFold);
     authersEl.addEventListener("click", toggleFold);
+    cryptoEl.addEventListener("click", toggleFold);
 
     datesEl.addEventListener("click", (event) => {
       const button = event.target.closest("button[data-date]");
@@ -750,6 +770,7 @@
     document.querySelector("#tab-themes").addEventListener("click", () => show("themes"));
     document.querySelector("#tab-column").addEventListener("click", () => show("column"));
     document.querySelector("#tab-authers").addEventListener("click", () => show("authers"));
+    document.querySelector("#tab-crypto").addEventListener("click", () => show("crypto"));
     columnDatesEl.addEventListener("click", (event) => {
       const button = event.target.closest("button[data-date]");
       if (!button) return;
@@ -761,6 +782,12 @@
       if (!button) return;
       columnViews.authers.selected = button.dataset.date;
       renderColumn("authers");
+    });
+    cryptoDatesEl.addEventListener("click", (event) => {
+      const button = event.target.closest("button[data-date]");
+      if (!button) return;
+      columnViews.crypto.selected = button.dataset.date;
+      renderColumn("crypto");
     });
     themeList.addEventListener("click", (event) => {
       const expand = event.target.closest(".expand");
@@ -788,6 +815,7 @@
     if (location.hash === "#weekly") show("themes");
     if (location.hash === "#money-stuff") show("column");
     if (location.hash === "#authers") show("authers");
+    if (location.hash === "#crypto-issue") show("crypto");
   </script>
 </body>
 </html>

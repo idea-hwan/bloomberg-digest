@@ -141,7 +141,7 @@ def _load_days() -> dict[str, dict]:
         row = json.loads(path.read_text(encoding="utf-8"))
         day = days.setdefault(
             row["date"],
-            {"date": row["date"], "morning": None, "daily": None, "column": None, "authers": None},
+            {"date": row["date"], "morning": None, "daily": None, "column": None, "authers": None, "crypto": None},
         )
         if row["series"] == "morning5":
             day["morning"] = morning_view(row)
@@ -155,6 +155,10 @@ def _load_days() -> dict[str, dict]:
             column = column_view(row, series="authers")
             if column:
                 day["authers"] = column
+        elif row["series"] == "crypto":
+            column = column_view(row, series="crypto")
+            if column:
+                day["crypto"] = column
     return days
 
 

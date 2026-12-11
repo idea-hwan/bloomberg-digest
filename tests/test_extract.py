@@ -304,6 +304,45 @@ def test_things_happen_puts_each_item_on_its_own_line():
     )
 
 
+def test_crypto_keeps_the_column_and_drops_the_tv_promo():
+    parsed = parse_raw(
+        _raw(
+            series="crypto",
+            subject="Immutable dilemma",
+            html="""
+            <html><body>
+            <h3>Immutable dilemma</h3>
+            <p>Tornado Cash mixes funds.</p>
+            <img src="https://assets.bwbx.io/tornado.png">
+            <blockquote><em>Code is law.</em></blockquote>
+            <h3>Charting it out</h3>
+            <p>Bitcoin is back under 90,000.</p>
+            <img src="https://assets.bwbx.io/btc.png">
+            <h3>What we’re reading (and writing)</h3>
+            <p>A note on quantum risk.</p>
+            <h3>What we’re watching on Bloomberg TV</h3>
+            <p>Tonight at 6.</p>
+            <h3>More from Bloomberg</h3>
+            <p>Subscribe to more letters.</p>
+            </body></html>
+            """,
+        )
+    )
+    assert parsed["parser"] == "crypto"
+    assert parsed["title"] == "Immutable dilemma"
+    assert [section["heading"] for section in parsed["sections"]] == [
+        "Immutable dilemma",
+        "Charting it out",
+        "What we’re reading (and writing)",
+    ]
+    assert parsed["sections"][0]["body"] == "Tornado Cash mixes funds.\n\nCode is law."
+    assert parsed["sections"][0]["figures"] == [{"after": 0}]
+    assert parsed["sections"][1]["figures"] == [{"after": 0}]
+    assert "Tonight" not in parsed["text"]
+    assert "Subscribe" not in parsed["text"]
+    assert "bwbx" not in parsed["text"]
+
+
 def test_authers_keeps_text_and_drops_charts():
     parsed = parse_raw(
         _raw(

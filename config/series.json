@@ -21,6 +21,11 @@
       "id": "authers",
       "name": "John Authers",
       "from_contains": "John Authers"
+    },
+    {
+      "id": "crypto",
+      "name": "Crypto Issue",
+      "from_contains": "Bloomberg Crypto"
     }
   ]
 }

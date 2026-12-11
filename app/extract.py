@@ -210,6 +210,11 @@ DROP_HEADINGS = (
     "enjoying markets daily",
     "follow us",
 )
+CRYPTO_DROP = (
+    "what we’re watching",
+    "what we're watching",
+    "more from bloomberg",
+)
 MORNING_BOILERPLATE = re.compile(
     r"블룸버그 뉴스 한글팀은.*?구독하실 수 있습니다\.?\s*"
 )
@@ -515,11 +520,12 @@ def parse_money_stuff(raw: dict) -> dict:
     return parsed
 
 
-def _authers_sections(soup) -> list[dict]:
+def _column_sections(soup, extra_drop: tuple[str, ...] = ()) -> list[dict]:
     sections = []
     for heading in soup.find_all("h3"):
         title = squash(heading.get_text(" ", strip=True))
-        if not title or title.casefold().startswith(DROP_HEADINGS):
+        folded = title.casefold()
+        if not title or folded.startswith(DROP_HEADINGS) or folded.startswith(extra_drop):
             continue
         body, figures = _section_chunks(heading, quotes=True, charts=True)
         if not body:
@@ -531,6 +537,10 @@ def _authers_sections(soup) -> list[dict]:
     return sections
 
 
+def _authers_sections(soup) -> list[dict]:
+    return _column_sections(soup)
+
+
 def parse_authers(raw: dict) -> dict:
     from bs4 import BeautifulSoup
 
@@ -540,6 +550,24 @@ def parse_authers(raw: dict) -> dict:
     parsed.update(
         {
             "parser": "authers",
+            "title": (raw.get("subject") or "").strip(),
+            "sections": sections,
+            "text": _compose(f"{section['heading']}\n\n{section['body']}" for section in sections) or raw.get("text") or "",
+            "body_parsed": bool(sections),
+        }
+    )
+    return parsed
+
+
+def parse_crypto(raw: dict) -> dict:
+    from bs4 import BeautifulSoup
+
+    soup = BeautifulSoup(raw.get("html") or "", "html.parser")
+    sections = _column_sections(soup, CRYPTO_DROP)
+    parsed = _base(raw)
+    parsed.update(
+        {
+            "parser": "crypto",
             "title": (raw.get("subject") or "").strip(),
             "sections": sections,
             "text": _compose(f"{section['heading']}\n\n{section['body']}" for section in sections) or raw.get("text") or "",
@@ -567,6 +595,7 @@ PARSERS = {
     "markets_daily": parse_markets_daily,
     "money_stuff": parse_money_stuff,
     "authers": parse_authers,
+    "crypto": parse_crypto,
 }
 
 
