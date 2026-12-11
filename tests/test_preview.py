@@ -169,36 +169,37 @@ def test_new_layout_starts_on_oct_23_and_keeps_older_days():
     assert quoted["quotes"] == [{"name": "Bitcoin", "value": "$47,802.08", "change": "-4.4%"}]
 
 
-def test_quote_notes_fill_gaps_and_keep_the_letter_print(tmp_path):
-    letter = [{"name": "Bitcoin", "value": "$47,802.08", "change": "-4.4%"}]
+def test_quote_notes_use_the_close_ahead_of_the_letter(tmp_path):
+    letter = [{"name": "Bitcoin", "value": "$47,802.08", "change": "-4.4%"}, {"name": "Nikkei", "value": "59,814.04", "change": "+0.8%"}]
     noted = tmp_path / "data" / "notes" / "quotes"
     noted.mkdir(parents=True)
     (noted / "2026-12-10.json").write_text(
         '{"quotes":['
         '{"name":"KOSPI","value":"5,351.09","change":"+1.7%"},'
-        '{"name":"Bitcoin","value":"$1","change":"+9%"},'
-        '{"name":"Gold","value":"$3,804.40","change":"+0.1%"}'
+        '{"name":"Bitcoin","value":"$46,876.63","change":"-7.0%"},'
+        '{"name":"Gold","value":"$3,745.80","change":"-1.5%"}'
         "]}",
         encoding="utf-8",
     )
     (noted / "2026-12-11.json").write_text(
-        '{"quotes":[{"name":"Bitcoin","value":"$46,906.14","change":"-1.9%"}]}',
+        '{"quotes":[{"name":"KOSPI","value":"5,064.32","change":"-5.4%"}]}',
         encoding="utf-8",
     )
     filled = load_quote_notes(tmp_path, "2026-12-10")
     assert merge_quotes(letter, filled) == [
         {"name": "KOSPI", "value": "5,351.09", "change": "+1.7%"},
-        {"name": "Bitcoin", "value": "$47,802.08", "change": "-4.4%"},
-        {"name": "Gold", "value": "$3,804.40", "change": "+0.1%"},
+        {"name": "Nikkei", "value": "59,814.04", "change": "+0.8%"},
+        {"name": "Bitcoin", "value": "$46,876.63", "change": "-7.0%"},
+        {"name": "Gold", "value": "$3,745.80", "change": "-1.5%"},
     ]
     days = {
         "2026-12-10": {"daily": {"quotes": letter}},
         "2026-12-11": {"daily": None},
     }
     _apply_quote_notes(days, tmp_path)
-    assert [row["name"] for row in days["2026-12-10"]["daily"]["quotes"]] == ["KOSPI", "Bitcoin", "Gold"]
-    assert days["2026-12-10"]["daily"]["quotes"][1]["value"] == "$47,802.08"
-    assert days["2026-12-11"]["quotes"] == [{"name": "Bitcoin", "value": "$46,906.14", "change": "-1.9%"}]
+    assert [row["name"] for row in days["2026-12-10"]["daily"]["quotes"]] == ["KOSPI", "Nikkei", "Bitcoin", "Gold"]
+    assert days["2026-12-10"]["daily"]["quotes"][2]["value"] == "$46,876.63"
+    assert days["2026-12-11"]["quotes"] == [{"name": "KOSPI", "value": "5,064.32", "change": "-5.4%"}]
 
 
 def test_latest_daily_keeps_the_full_commentary_and_a_chart_note(tmp_path):

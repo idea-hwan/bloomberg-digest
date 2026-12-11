@@ -1,7 +1,9 @@
 {
   "quotes": [
+    {"name": "KOSPI", "value": "5,328.41", "change": "+2.0%"},
     {"name": "Nikkei", "value": "60,012.33", "change": "+0.7%"},
     {"name": "CSI 300", "value": "4,013.84", "change": "+0.5%"},
-    {"name": "Gold", "value": "$3,807.90", "change": "+0.6%"}
+    {"name": "Bitcoin", "value": "$47,328.08", "change": "-0.2%"},
+    {"name": "PAXG", "value": "$3,732.24", "change": "-0.7%"}
   ]
 }

@@ -601,7 +601,15 @@
       const line = (morning && morning.line) || "";
       dekEl.hidden = !line;
       dekEl.textContent = line;
-      const markets = [...((morning && morning.markets) || []), ...((daily && daily.quotes) || day.quotes || [])];
+      const quoteRank = {
+        "S&P 500": 0, "Nasdaq 100": 1, "KOSPI": 2, "Nikkei": 3, "CSI 300": 4,
+        "US 10Y": 10,
+        "USD/KRW": 20, "Bloomberg Dollar": 21,
+        "Brent": 30, "Gold": 31, "PAXG": 31,
+        "Bitcoin": 40,
+      };
+      const markets = [...((morning && morning.markets) || []), ...((daily && daily.quotes) || day.quotes || [])]
+        .sort((a, b) => (quoteRank[a.name] ?? 50) - (quoteRank[b.name] ?? 50));
       marketsEl.innerHTML = markets.map((row) => `
         <article class="market">
           <div class="name">${row.name}</div>

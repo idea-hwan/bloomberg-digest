@@ -82,7 +82,7 @@ def summarize(body: str) -> str:
     return paragraphs[0] if paragraphs else ""
 
 
-QUOTE_NAMES = ("KOSPI", "Nikkei", "CSI 300", "Bitcoin", "Gold")
+QUOTE_NAMES = ("KOSPI", "Nikkei", "CSI 300", "Bitcoin", "Gold", "PAXG")
 
 
 def load_quote_notes(root: Path, day: str) -> list[dict]:
@@ -97,13 +97,13 @@ def load_quote_notes(root: Path, day: str) -> list[dict]:
 
 
 def merge_quotes(found: list[dict], noted: list[dict]) -> list[dict]:
-    """Letter prints win. Notes fill the names the letter left out, in card order."""
+    """Notes are the closing print and win. The letter fills names still missing."""
     by_name: dict[str, dict] = {}
-    for row in noted:
+    for row in found:
         name = row.get("name")
         if name:
             by_name[name] = {"name": name, "value": row.get("value") or "", "change": row.get("change") or ""}
-    for row in found:
+    for row in noted:
         name = row.get("name")
         if name:
             by_name[name] = {"name": name, "value": row.get("value") or "", "change": row.get("change") or ""}
