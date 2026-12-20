@@ -129,6 +129,13 @@ def _apply_quote_notes(days: dict[str, dict], root: Path) -> None:
             day["daily"]["quotes"] = merged
         else:
             day["quotes"] = merged
+        notes = {row["name"]: row for row in load_quote_notes(root, day_key)}
+        for row in ((day.get("morning") or {}).get("markets") or []):
+            note = notes.get(market_label(row.get("name") or ""))
+            if note and note.get("value"):
+                row["value"] = note["value"]
+                if note.get("change"):
+                    row["change"] = note["change"]
 
 
 def load_markets_notes(root: Path, day: str) -> dict[str, list[str]]:
@@ -852,10 +859,9 @@ def week_windows(
         note = load_week_note(root, friday.isoformat())
         noted = bool(note.get("lead") or note.get("moves"))
         base = dict(note.get("base") or {})
-        end_closes: dict = {}
-        if noted:
+        end_closes = close_for(friday) or {}
+        if noted or end_closes:
             base.update(close_for(monday - timedelta(days=3)) or {})
-            end_closes = close_for(friday) or {}
         quotes = week_quotes(days, monday, friday, base, end_closes)
         window = {
             "start": monday.isoformat(),
@@ -863,7 +869,7 @@ def week_windows(
             "span": span,
             "issues": issues_for(days, monday, friday),
         }
-        if noted and quotes:
+        if quotes and (noted or len(quotes) == len(WEEK_QUOTE_ORDER)):
             window["quotes"] = quotes
         if note.get("lead"):
             window["lead"] = note["lead"]
@@ -886,9 +892,12 @@ def build_payload(today: date | None = None) -> dict:
     friday = review_friday(today)
     ends = list(dict.fromkeys([*dates, friday.isoformat()]))
     now = datetime.now(KST)
+    cached: dict[date, dict[str, str]] = {}
 
     def close_for(day: date) -> dict[str, str]:
-        return official_friday_closes(day, now)
+        if day not in cached:
+            cached[day] = official_friday_closes(day, now)
+        return cached[day]
 
     return {
         "today": today.isoformat(),
@@ -904,6 +913,12 @@ def weekday_label(day: str) -> str:
 
 
 def write_preview(target: Path | None = None) -> Path:
+    try:
+        from app.closes import refresh_quote_notes
+
+        refresh_quote_notes(ROOT)
+    except (OSError, ValueError, KeyError, TypeError):
+        pass
     payload = build_payload()
     payload["weekdays"] = {day: weekday_label(day) for day in payload["dates"]}
     target = target or ROOT / "docs" / "index.html"

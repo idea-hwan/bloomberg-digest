@@ -1,0 +1,49 @@
+{
+  "quotes": [
+    {
+      "name": "S&P 500",
+      "value": "7,301.33",
+      "change": "+1.5%"
+    },
+    {
+      "name": "Nasdaq 100",
+      "value": "27,826.76",
+      "change": "+1.5%"
+    },
+    {
+      "name": "KOSPI",
+      "value": "5,150.48",
+      "change": "-0.1%"
+    },
+    {
+      "name": "Nikkei",
+      "value": "60,482.35",
+      "change": "+1.2%"
+    },
+    {
+      "name": "CSI 300",
+      "value": "3,990.70",
+      "change": "-0.0%"
+    },
+    {
+      "name": "US 10Y",
+      "value": "4.98%",
+      "change": "+0.01"
+    },
+    {
+      "name": "Brent",
+      "value": "$87.80",
+      "change": "-2.1%"
+    },
+    {
+      "name": "PAXG",
+      "value": "$3,634.05",
+      "change": "-1.1%"
+    },
+    {
+      "name": "Bitcoin",
+      "value": "$45,741.63",
+      "change": "+2.0%"
+    }
+  ]
+}

@@ -1,0 +1,43 @@
+{
+  "lead": "나스닥 반등, 반도체 랠리",
+  "moves": [
+    {
+      "name": "나스닥",
+      "quote": "Nasdaq 100",
+      "line": "주 중반 AI 투자 불안으로 전망이 깎였지만, 목요일 반도체주가 반등을 이끌며 나스닥이 이번 주 가장 크게 올랐다. 닛케이도 같이 올랐다.",
+      "hits": [
+        {"date": "2026-12-15", "series": "오전", "headline": "앤트로픽 매수 추천 쇄도…오픈AI의 반격"},
+        {"date": "2026-12-15", "series": "스터프", "headline": "Nvidia rental model"},
+        {"date": "2026-12-16", "series": "오전", "headline": "美증시 전망 줄하향…AI 투자 불안·연준 긴축 부담"},
+        {"date": "2026-12-16", "series": "오후", "headline": "Stock gains evaporate"},
+        {"date": "2026-12-16", "series": "아더스", "headline": "Optimism is melting like a Jensen Huang snowman"},
+        {"date": "2026-12-17", "series": "오전", "headline": "美 반도체 경쟁 가열…앤트로픽·애플·삼성"},
+        {"date": "2026-12-18", "series": "오전", "headline": "엔비디아, AI 서버 소유·수익 공유 추진"}
+      ]
+    },
+    {
+      "name": "금리",
+      "quote": "US 10Y",
+      "line": "추가 긴축 경계가 이어졌고, 10년물은 4.89%에서 4.98%로 올라왔다.",
+      "hits": [
+        {"date": "2026-12-14", "series": "오전", "headline": "연준 ‘금리인상 뒤처졌을 수도’"},
+        {"date": "2026-12-14", "series": "아더스", "headline": "Quit bashing the Fed, and look at AI again"},
+        {"date": "2026-12-15", "series": "오전", "headline": "무살렘 “몇 차례 추가 인상”...美플래트닝 베팅"},
+        {"date": "2026-12-16", "series": "오전", "headline": "美 근원 PPI 0.4%↑…연준 추가 긴축 무게"},
+        {"date": "2026-12-17", "series": "오전", "headline": "美 소비 견조에 연준 긴축 힘 실려"},
+        {"date": "2026-12-17", "series": "오전", "headline": "연준 보우먼 “물가 안정 최우선…고용시장 취약”"},
+        {"date": "2026-12-17", "series": "오전", "headline": "블랙록 등 월가 운용사, 美국채 매수 확대…5% 금리 매력"}
+      ]
+    },
+    {
+      "name": "비트코인",
+      "quote": "Bitcoin",
+      "line": "주 초 비트코인이 밀렸다. 금요일 종가는 지난 금요일보다 낮다.",
+      "hits": [
+        {"date": "2026-12-16", "series": "크립토", "headline": "Blockchain transparency"},
+        {"date": "2026-12-18", "series": "오후", "headline": "Bitcoin’s 5% problem"},
+        {"date": "2026-12-18", "series": "크립토", "headline": "Beyond crypto"}
+      ]
+    }
+  ]
+}

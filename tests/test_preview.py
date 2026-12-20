@@ -368,6 +368,25 @@ def test_week_quotes_compare_friday_closes_and_keep_the_note(tmp_path):
     assert updated[0] == {"name": "S&P 500", "value": "70", "change": "-30.0%"}
 
 
+def test_close_notes_replace_the_morning_letter(tmp_path):
+    noted = tmp_path / "data" / "notes" / "quotes"
+    noted.mkdir(parents=True)
+    (noted / "2026-12-18.json").write_text(
+        '{"quotes":[{"name":"S&P 500","value":"7,301.33","change":"+1.5%"},'
+        '{"name":"KOSPI","value":"5,150.48","change":"-0.1%"}]}',
+        encoding="utf-8",
+    )
+    days = {
+        "2026-12-18": {
+            "morning": {"markets": [{"name": "S&P 500", "value": "7,196.60", "change": "+3.2%"}]},
+            "daily": {"quotes": []},
+        }
+    }
+    _apply_quote_notes(days, tmp_path)
+    assert days["2026-12-18"]["morning"]["markets"][0]["value"] == "7,301.33"
+    assert days["2026-12-18"]["daily"]["quotes"] == [{"name": "KOSPI", "value": "5,150.48", "change": "-0.1%"}]
+
+
 def test_weekly_closes_wait_until_saturday_morning():
     friday = date(2026, 12, 11)
     kst = ZoneInfo("Asia/Seoul")
