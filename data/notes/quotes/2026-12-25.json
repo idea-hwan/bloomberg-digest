@@ -1,0 +1,24 @@
+{
+  "quotes": [
+    {
+      "name": "Nikkei",
+      "value": "60,245.04",
+      "change": "-0.6%"
+    },
+    {
+      "name": "CSI 300",
+      "value": "3,902.84",
+      "change": "-0.7%"
+    },
+    {
+      "name": "PAXG",
+      "value": "$3,614.36",
+      "change": "+0.0%"
+    },
+    {
+      "name": "Bitcoin",
+      "value": "$49,907.12",
+      "change": "+1.4%"
+    }
+  ]
+}

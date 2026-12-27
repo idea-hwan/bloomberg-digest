@@ -28,12 +28,22 @@
     {
       "name": "US 10Y",
       "value": "4.98%",
-      "change": "+0.01"
+      "change": "-0.01"
+    },
+    {
+      "name": "USD/KRW",
+      "value": "₩1,344.18",
+      "change": "+0.2%"
+    },
+    {
+      "name": "Bloomberg Dollar",
+      "value": "1,270.65",
+      "change": "+0.3%"
     },
     {
       "name": "Brent",
-      "value": "$87.80",
-      "change": "-2.1%"
+      "value": "$90.02",
+      "change": "+0.6%"
     },
     {
       "name": "PAXG",

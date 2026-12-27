@@ -217,6 +217,13 @@ def _load_days() -> dict[str, dict]:
             column = column_view(row, series="crypto")
             if column:
                 day["crypto"] = column
+    notes = ROOT / "data" / "notes" / "quotes"
+    if notes.is_dir():
+        for path in notes.glob("*.json"):
+            days.setdefault(
+                path.stem,
+                {"date": path.stem, "morning": None, "daily": None, "column": None, "authers": None, "crypto": None},
+            )
     _apply_quote_notes(days, ROOT)
     return days
 
@@ -885,9 +892,14 @@ def build_payload(today: date | None = None) -> dict:
     if not days:
         raise SystemExit("저장된 추출본이 없습니다.")
     today = today or date.today()
-    latest = date.fromisoformat(max(days))
+    letter_days = [
+        day
+        for day, row in days.items()
+        if row.get("morning") or row.get("daily") or row.get("column") or row.get("authers") or row.get("crypto")
+    ]
+    latest = date.fromisoformat(max(letter_days))
     window_end = min(today, latest)
-    dates = recent_dates(sorted(days, reverse=True), window_end)
+    dates = recent_dates(sorted(letter_days, reverse=True), window_end)
     shown = {day: days[day] for day in dates}
     friday = review_friday(today)
     ends = list(dict.fromkeys([*dates, friday.isoformat()]))

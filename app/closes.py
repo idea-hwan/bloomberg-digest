@@ -261,8 +261,12 @@ def refresh_quote_notes(root: Path | None = None, today: date | None = None, now
                     old = {}
                 for row in old.get("quotes") or []:
                     name = row.get("name")
-                    if name and name not in kept and row.get("value"):
+                    if not name or not row.get("value"):
+                        continue
+                    if name not in kept:
                         kept[name] = row
+                    elif not kept[name].get("change") and row.get("change"):
+                        kept[name]["change"] = row["change"]
             ordered = [kept[name] for name in NOTE_ORDER if name in kept]
             path.write_text(json.dumps({"quotes": ordered}, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
         day += timedelta(days=1)
